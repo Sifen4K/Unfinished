@@ -1,0 +1,310 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AuthDialog } from "./components/AuthDialog";
+import { CommitBar } from "./components/CommitBar";
+import { FilterToolbar } from "./components/FilterToolbar";
+import { GameDialog } from "./components/GameDialog";
+import { MasonryBoard } from "./components/MasonryBoard";
+import { Toast } from "./components/Toast";
+import { TopBar } from "./components/TopBar";
+import { matchesPlatformAndSearch, matchesStatusFilter } from "./domain/status";
+import { useGameStore } from "./hooks/useGameStore";
+import type {
+  DeviceFilterId,
+  FiniteProgress,
+  GameItem,
+  GameProgress,
+  PcStoreFilterId,
+  PlatformPreset,
+  StatusFilterId,
+  SubFilterId
+} from "./types/game";
+
+function getDefaultPlatformForCreate(
+  device: DeviceFilterId,
+  pcStore: PcStoreFilterId
+): PlatformPreset {
+  if (device === "PC") {
+    return (pcStore === "all" ? "PC · Steam" : `PC · ${pcStore}`) as PlatformPreset;
+  }
+  if (device !== "all") return device;
+  return "PC · Steam";
+}
+
+function getDefaultProgressForCreate(
+  statusFilter: StatusFilterId,
+  subFilter: SubFilterId
+): GameProgress {
+  if (statusFilter === "endless") return "endless";
+  if (statusFilter === "done") return 100;
+  if (statusFilter === "playing") {
+    if (subFilter === "25" || subFilter === "50" || subFilter === "75") {
+      return Number(subFilter) as FiniteProgress;
+    }
+    return 25;
+  }
+  return 0;
+}
+
+export function App() {
+  const store = useGameStore();
+
+  const [statusFilter, setStatusFilter] = useState<StatusFilterId>("all");
+  const [subFilter, setSubFilter] = useState<SubFilterId>("all");
+  const [device, setDevice] = useState<DeviceFilterId>("all");
+  const [pcStore, setPcStore] = useState<PcStoreFilterId>("all");
+  const [search, setSearch] = useState("");
+  const [collapsedSections, setCollapsedSections] = useState<
+    Record<string, boolean>
+  >({});
+
+  const [gameDialogMode, setGameDialogMode] = useState<
+    "create" | "edit" | null
+  >(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [createSeed, setCreateSeed] = useState<GameItem | null>(null);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const scopedGames = useMemo(
+    () =>
+      store.games.filter((g) =>
+        matchesPlatformAndSearch(g, { device, pcStore, search })
+      ),
+    [store.games, device, pcStore, search]
+  );
+
+  const visibleGames = useMemo(
+    () =>
+      scopedGames.filter((g) =>
+        matchesStatusFilter(g, statusFilter, subFilter)
+      ),
+    [scopedGames, statusFilter, subFilter]
+  );
+
+  const editingGame = useMemo(() => {
+    if (gameDialogMode === "create") return createSeed;
+    if (gameDialogMode === "edit" && editingId) {
+      return store.games.find((g) => g.id === editingId) ?? null;
+    }
+    return null;
+  }, [gameDialogMode, createSeed, editingId, store.games]);
+
+  const closeGameDialog = useCallback(() => {
+    setGameDialogMode(null);
+    setEditingId(null);
+    setCreateSeed(null);
+  }, []);
+
+  const openCreateDialog = useCallback(() => {
+    if (!store.isUnlocked) return;
+    setCreateSeed({
+      id: crypto.randomUUID(),
+      title: "",
+      cover: null,
+      platforms: [getDefaultPlatformForCreate(device, pcStore)],
+      progress: getDefaultProgressForCreate(statusFilter, subFilter),
+      priority: null,
+      note: "",
+      children: []
+    });
+    setEditingId(null);
+    setGameDialogMode("create");
+  }, [store.isUnlocked, device, pcStore, statusFilter, subFilter]);
+
+  const openEditDialog = useCallback(
+    (gameId: string) => {
+      if (!store.isUnlocked) return;
+      setCreateSeed(null);
+      setEditingId(gameId);
+      setGameDialogMode("edit");
+    },
+    [store.isUnlocked]
+  );
+
+  // Close edit dialog if user locks session or editing target disappears
+  useEffect(() => {
+    if (!store.isUnlocked && gameDialogMode !== null) {
+      closeGameDialog();
+    } else if (gameDialogMode === "edit" && !editingGame) {
+      closeGameDialog();
+    }
+  }, [store.isUnlocked, gameDialogMode, editingGame, closeGameDialog]);
+
+  // Global keyboard shortcuts: /, N, Esc, Ctrl/Cmd+Z
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA";
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "z" &&
+        !typing &&
+        store.isUnlocked
+      ) {
+        if (store.undoStack.length > 0) {
+          e.preventDefault();
+          store.applyUndoEntry();
+        }
+        return;
+      }
+
+      const anyDialogOpen = gameDialogMode !== null || authDialogOpen;
+      if (anyDialogOpen) return;
+
+      if (e.key === "Escape" && search) {
+        setSearch("");
+        return;
+      }
+
+      if (typing) return;
+
+      if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if ((e.key === "n" || e.key === "N") && store.isUnlocked) {
+        e.preventDefault();
+        openCreateDialog();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [
+    store.isUnlocked,
+    store.undoStack.length,
+    store.applyUndoEntry,
+    gameDialogMode,
+    authDialogOpen,
+    search,
+    openCreateDialog
+  ]);
+
+  const handleCommit = async () => {
+    const result = await store.commitChanges();
+    if (!result.ok && result.error?.code === "UNAUTHORIZED") {
+      setAuthDialogOpen(true);
+    }
+  };
+
+  const hasActiveFilters =
+    statusFilter !== "all" ||
+    subFilter !== "all" ||
+    device !== "all" ||
+    pcStore !== "all" ||
+    Boolean(search.trim());
+
+  return (
+    <>
+      <div className="shell">
+        <TopBar
+          totalCount={store.games.length}
+          isUnlocked={store.isUnlocked}
+          isCreateOpen={gameDialogMode === "create"}
+          onToggleCreate={() => {
+            if (gameDialogMode === "create") closeGameDialog();
+            else openCreateDialog();
+          }}
+          onOpenAuth={() => setAuthDialogOpen(true)}
+        />
+
+        <FilterToolbar
+          scopedGames={scopedGames}
+          statusFilter={statusFilter}
+          subFilter={subFilter}
+          device={device}
+          pcStore={pcStore}
+          search={search}
+          searchInputRef={searchInputRef}
+          onSelectStatus={(next) => {
+            setStatusFilter(next);
+            setSubFilter("all");
+          }}
+          onSelectSubFilter={setSubFilter}
+          onSelectDevice={(next) => {
+            setDevice(next);
+            if (next !== "PC") setPcStore("all");
+          }}
+          onSelectPcStore={setPcStore}
+          onSearchChange={setSearch}
+          onClearSearch={() => {
+            setSearch("");
+            searchInputRef.current?.focus();
+          }}
+        />
+
+        <MasonryBoard
+          games={visibleGames}
+          totalCount={store.games.length}
+          loading={store.loading}
+          statusFilter={statusFilter}
+          hasActiveFilters={hasActiveFilters}
+          search={search}
+          isUnlocked={store.isUnlocked}
+          collapsedSections={collapsedSections}
+          onToggleSection={(sectionId) =>
+            setCollapsedSections((prev) => ({
+              ...prev,
+              [sectionId]: !prev[sectionId]
+            }))
+          }
+          onOpenCreate={openCreateDialog}
+          onOpenEdit={openEditDialog}
+          onSelectProgress={store.setGameProgress}
+          onToggleEndless={store.toggleGameEndless}
+          onSelectChildProgress={store.setChildProgress}
+        />
+      </div>
+
+      <CommitBar
+        isUnlocked={store.isUnlocked}
+        diffs={store.diffs}
+        committing={store.committing}
+        pullingRemote={store.pullingRemote}
+        conflictMessage={store.conflictMessage}
+        onRevertDiff={store.revertDiff}
+        onDiscardAll={() => {
+          store.discardAllChanges();
+          closeGameDialog();
+        }}
+        onCommit={() => void handleCommit()}
+        onPullRemote={() => void store.pullRemoteLatest()}
+      />
+
+      <GameDialog
+        mode={gameDialogMode}
+        game={editingGame}
+        onClose={closeGameDialog}
+        onSubmitCreate={store.addGame}
+        onUpdateGame={store.updateGame}
+        onSelectProgress={store.setGameProgress}
+        onToggleEndless={store.toggleGameEndless}
+        onSelectChildProgress={store.setChildProgress}
+        onAddChild={store.addChildToGame}
+        onDeleteChildWithUndo={store.deleteChildWithUndo}
+        onDeleteGameWithUndo={store.deleteGameWithUndo}
+        onShowToast={store.showToast}
+      />
+
+      <AuthDialog
+        open={authDialogOpen}
+        isUnlocked={store.isUnlocked}
+        tokenScope={store.tokenScope}
+        repoConfig={store.repoConfig}
+        autoDetectedRepo={store.autoDetectedRepo}
+        hasCustomRepo={store.hasCustomRepo}
+        onClose={() => setAuthDialogOpen(false)}
+        onUnlock={store.unlockWithToken}
+        onSaveRepoConfig={store.saveRepoSettings}
+        onLockAndClear={() => {
+          store.lockAndClear();
+          closeGameDialog();
+        }}
+      />
+
+      <Toast toast={store.toast} onDismiss={store.dismissToast} />
+    </>
+  );
+}
