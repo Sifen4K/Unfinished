@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PLATFORM_BADGE_MAP } from "../constants/platforms";
-import { getCategory } from "../domain/status";
+import { getCategory, partitionCornerPlatforms } from "../domain/status";
 import type { FiniteProgress, GameItem } from "../types/game";
 import { CardCover } from "./CardCover";
 import { EditIcon, InfinityIcon, PlatformIcon } from "./PlatformIcon";
@@ -35,6 +35,8 @@ export function GameCard({
   }, [game.cover]);
   const showCover = Boolean(game.cover && game.cover !== failedCoverUrl);
   const cat = getCategory(game);
+  const { visible: visiblePlatforms, hidden: hiddenPlatforms } =
+    partitionCornerPlatforms(game.platforms);
 
   const cardClass =
     "game-card" +
@@ -74,22 +76,6 @@ export function GameCard({
         </div>
 
         <div className="card-head-right">
-          {game.progress === 0 && game.priority !== null && (
-            <span className={`priority-badge p${game.priority}`}>
-              P{game.priority}
-            </span>
-          )}
-
-          {game.platforms.map((platform) => {
-            const info = PLATFORM_BADGE_MAP[platform];
-            return (
-              <span key={platform} className="plat-tag" title={platform}>
-                <PlatformIcon iconKey={info.iconKey} size={12} />
-                <span>{info.label}</span>
-              </span>
-            );
-          })}
-
           {isUnlocked && (
             <button
               type="button"
@@ -103,6 +89,41 @@ export function GameCard({
             >
               <EditIcon />
             </button>
+          )}
+
+          {game.progress === 0 && game.priority !== null && (
+            <span className={`priority-badge p${game.priority}`}>
+              P{game.priority}
+            </span>
+          )}
+
+          {game.platforms.length > 0 && (
+            <div className="card-plat-corner">
+              {visiblePlatforms.map((platform) => {
+                const info = PLATFORM_BADGE_MAP[platform];
+                return (
+                  <span
+                    key={platform}
+                    className={`plat-tag ${info.iconKey}`}
+                    title={platform}
+                    aria-label={platform}
+                    role="img"
+                  >
+                    <PlatformIcon iconKey={info.iconKey} size={14} />
+                  </span>
+                );
+              })}
+              {hiddenPlatforms.length > 0 && (
+                <span
+                  className="plat-tag plat-more"
+                  title={hiddenPlatforms.join(" / ")}
+                  aria-label={`其余 ${hiddenPlatforms.length} 个平台：${hiddenPlatforms.join("、")}`}
+                  role="img"
+                >
+                  +{hiddenPlatforms.length}
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>

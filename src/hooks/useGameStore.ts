@@ -15,6 +15,7 @@ import {
   GitHubApiError,
   commitGamesDocument,
   fetchGamesDocument,
+  fetchStaticGames,
   verifyRepoAccess
 } from "../services/github";
 import {
@@ -79,6 +80,7 @@ export function useGameStore() {
   const [games, setGames] = useState<GameItem[]>([]);
   const [sha, setSha] = useState<string | null>(null);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(() =>
+    (import.meta.env.DEV && import.meta.env.MODE !== "test") ||
     Boolean(
       loadStoredToken() &&
         isRepoConfigured(initialSavedRepo ?? autoDetectedRepo)
@@ -155,6 +157,39 @@ export function useGameStore() {
     const initialConfig = repoConfigRef.current;
 
     if (!stored || !isRepoConfigured(initialConfig)) {
+      if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
+        // Local Vite dev server preview only when no GitHub session is saved
+        // (dead-code-eliminated in production builds)
+        const controller = new AbortController();
+        const epoch = sessionEpochRef.current;
+        let active = true;
+        setCheckingAuth(true);
+        setLoading(true);
+        void fetchStaticGames({ signal: controller.signal })
+          .then((doc) => {
+            if (!active || sessionEpochRef.current !== epoch) return;
+            setCommittedGames(structuredClone(doc.games));
+            setGames(structuredClone(doc.games));
+            setIsUnlocked(true);
+          })
+          .catch((err) => {
+            if (!active || sessionEpochRef.current !== epoch) return;
+            if (err instanceof DOMException && err.name === "AbortError") return;
+            setIsUnlocked(true);
+            showToast("本地预览数据加载失败，已使用空列表", undefined, 4500);
+          })
+          .finally(() => {
+            if (active && sessionEpochRef.current === epoch) {
+              setLoading(false);
+              setCheckingAuth(false);
+            }
+          });
+        return () => {
+          active = false;
+          controller.abort();
+        };
+      }
+
       setCheckingAuth(false);
       return;
     }
@@ -227,7 +262,7 @@ export function useGameStore() {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [showToast]);
 
   // Multi-device silent sync on tab focus (only when unlocked)
   useEffect(() => {
@@ -354,6 +389,7 @@ export function useGameStore() {
       const epoch = sessionEpochRef.current;
       const previousConfig = repoConfigRef.current;
       const wasUnlocked = isUnlockedRef.current;
+      const hadToken = Boolean(tokenRef.current);
 
       setLoading(true);
       try {
@@ -422,7 +458,7 @@ export function useGameStore() {
           setUndoStack([]);
         } else {
           const sameBase =
-            isSameRepoConfig(previousConfig, finalConfig) &&
+            (!hadToken || isSameRepoConfig(previousConfig, finalConfig)) &&
             areGameListsEqual(
               fetched.document.games,
               committedGamesRef.current
@@ -449,6 +485,7 @@ export function useGameStore() {
   );
 
   const lockAndClear = useCallback(() => {
+    const hadToken = Boolean(tokenRef.current);
     sessionEpochRef.current += 1;
     commitSeqRef.current += 1;
     authAbortRef.current?.abort();
@@ -473,7 +510,7 @@ export function useGameStore() {
     setSha(null);
     setUndoStack([]);
     setConflictMessage(null);
-    showToast("已锁定并清除本地凭证");
+    showToast(hadToken ? "已锁定并清除本地凭证" : "已退出本地预览");
   }, [showToast]);
 
   const addGame = useCallback(
@@ -750,12 +787,17 @@ export function useGameStore() {
     error?: GitHubApiError;
   }> => {
     const currentDiffs = diffsRef.current;
-    if (
-      currentDiffs.length === 0 ||
-      committingRef.current ||
-      !tokenRef.current
-    ) {
+    if (currentDiffs.length === 0 || committingRef.current) {
       return { ok: false };
+    }
+    if (!tokenRef.current) {
+      const apiErr = new GitHubApiError(
+        "当前为本地预览模式，尚未配置 GitHub Token，请先连接凭证后再提交。",
+        401,
+        "UNAUTHORIZED"
+      );
+      showToast(apiErr.message, undefined, 4500);
+      return { ok: false, error: apiErr };
     }
 
     const epoch = sessionEpochRef.current;
@@ -819,7 +861,7 @@ export function useGameStore() {
   }, [showToast]);
 
   const pullRemoteLatest = useCallback(async () => {
-    if (pullingRemoteRef.current) return;
+    if (pullingRemoteRef.current || !tokenRef.current) return;
     const epoch = sessionEpochRef.current;
     const cfg = repoConfigRef.current;
     const ctrl = new AbortController();
@@ -885,6 +927,7 @@ export function useGameStore() {
     checkingAuth,
     loading,
     isUnlocked,
+    isLocalPreview: isUnlocked && !token,
     tokenScope,
     committing,
     pullingRemote,

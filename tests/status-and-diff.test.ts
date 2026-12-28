@@ -15,7 +15,8 @@ import {
   isValidCoverUrl,
   matchesPlatformAndSearch,
   matchesStatusFilter,
-  normalizeGamesDocument
+  normalizeGamesDocument,
+  partitionCornerPlatforms
 } from "../src/domain/status";
 import type { GameItem } from "../src/types/game";
 
@@ -293,6 +294,31 @@ describe("domain/status", () => {
     expect(isValidCoverUrl("https://user:pass@cdn.example.com/a.jpg")).toBe(
       false
     );
+  });
+
+  it("caps corner platform badges cleanly without wasting a slot on +1", () => {
+    expect(partitionCornerPlatforms([])).toEqual({ visible: [], hidden: [] });
+    expect(partitionCornerPlatforms(["PC · Steam"])).toEqual({
+      visible: ["PC · Steam"],
+      hidden: []
+    });
+    expect(
+      partitionCornerPlatforms(["PC · Steam", "PlayStation", "Switch"])
+    ).toEqual({
+      visible: ["PC · Steam", "PlayStation", "Switch"],
+      hidden: []
+    });
+    expect(
+      partitionCornerPlatforms([
+        "PC · Steam",
+        "PlayStation",
+        "Switch",
+        "SteamDeck"
+      ])
+    ).toEqual({
+      visible: ["PC · Steam", "PlayStation"],
+      hidden: ["Switch", "SteamDeck"]
+    });
   });
 });
 

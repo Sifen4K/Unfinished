@@ -12,6 +12,7 @@ interface AuthDialogProps {
   tokenScope: TokenStorageScope;
   repoConfig: RepoConfig;
   dirtyCount: number;
+  isLocalPreview?: boolean;
   onClose: () => void;
   onModalOpen: (dialog: HTMLDialogElement) => void;
   onModalClose: (dialog: HTMLDialogElement) => void;
@@ -28,6 +29,7 @@ export function AuthDialog({
   tokenScope,
   repoConfig,
   dirtyCount,
+  isLocalPreview = false,
   onClose,
   onModalOpen,
   onModalClose,
@@ -52,7 +54,7 @@ export function AuthDialog({
 
     if (open) {
       if (!wasOpenRef.current) {
-        setShowSwitch(false);
+        setShowSwitch(isLocalPreview);
         setTokenInput("");
         setRepoSlug(formatRepoSlug(repoConfig, true));
         setRemember(tokenScope === "local");
@@ -67,7 +69,7 @@ export function AuthDialog({
       if (dialog.open) dialog.close();
       onModalClose(dialog);
     }
-  }, [open, tokenScope, repoConfig, onModalOpen, onModalClose]);
+  }, [open, tokenScope, repoConfig, isLocalPreview, onModalOpen, onModalClose]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -177,16 +179,35 @@ export function AuthDialog({
           <div className="account-meta-row">
             <span className="account-meta-label">仓库</span>
             <span className="account-meta-value">
-              {repoConfig.owner}/{repoConfig.repo}
-              <span className="account-meta-branch"> · {repoConfig.branch}</span>
+              {isRepoConfigured(repoConfig) ? (
+                <>
+                  {repoConfig.owner}/{repoConfig.repo}
+                  <span className="account-meta-branch">
+                    {" "}
+                    · {repoConfig.branch}
+                  </span>
+                </>
+              ) : (
+                "未配置（本地预览）"
+              )}
             </span>
           </div>
           <div className="account-meta-row">
             <span className="account-meta-label">状态</span>
             <span className="account-meta-status">
-              <span className="status-dot is-unlocked" />
+              <span
+                className={
+                  isLocalPreview
+                    ? "status-dot is-dirty"
+                    : "status-dot is-unlocked"
+                }
+              />
               <span>
-                {tokenScope === "local" ? "已记住在此设备" : "仅本次会话有效"}
+                {isLocalPreview
+                  ? "本地开发预览（未连接 GitHub）"
+                  : tokenScope === "local"
+                    ? "已记住在此设备"
+                    : "仅本次会话有效"}
               </span>
             </span>
           </div>
@@ -194,7 +215,8 @@ export function AuthDialog({
 
         {dirtyCount > 0 && (
           <p className="account-warn">
-            有 {dirtyCount} 处未提交改动，锁定退出将清空本地暂存。
+            有 {dirtyCount} 处未提交改动，
+            {isLocalPreview ? "退出预览" : "锁定退出"}将清空本地暂存。
           </p>
         )}
 
@@ -210,6 +232,7 @@ export function AuthDialog({
               placeholder="仓库：owner/repo"
               aria-label="GitHub 仓库"
               autoComplete="off"
+              autoFocus={!repoSlug}
               spellCheck={false}
               onChange={(e) => setRepoSlug(e.target.value)}
             />
@@ -217,10 +240,12 @@ export function AuthDialog({
               type="password"
               className="unlock-input unlock-mono"
               value={tokenInput}
-              placeholder="新 github_pat_..."
-              aria-label="新 GitHub Token"
+              placeholder={
+                isLocalPreview ? "github_pat_..." : "新 github_pat_..."
+              }
+              aria-label={isLocalPreview ? "GitHub Token" : "新 GitHub Token"}
               autoComplete="off"
-              autoFocus
+              autoFocus={Boolean(repoSlug)}
               onChange={(e) => setTokenInput(e.target.value)}
             />
             <label className="unlock-remember">
@@ -244,7 +269,11 @@ export function AuthDialog({
               className="unlock-submit"
               disabled={submitting}
             >
-              {submitting ? "验证中..." : "更新凭证"}
+              {submitting
+                ? "验证中..."
+                : isLocalPreview
+                  ? "连接凭证"
+                  : "更新凭证"}
             </button>
           </form>
         )}
@@ -259,7 +288,7 @@ export function AuthDialog({
               setShowSwitch((prev) => !prev);
             }}
           >
-            {showSwitch ? "收起" : "更换凭证"}
+            {showSwitch ? "收起" : isLocalPreview ? "连接凭证" : "更换凭证"}
           </button>
 
           <button
@@ -272,7 +301,11 @@ export function AuthDialog({
             disabled={submitting}
             onClick={handleLockClick}
           >
-            {confirmLock ? `确认放弃 ${dirtyCount} 处改动` : "锁定并退出"}
+            {confirmLock
+              ? `确认放弃 ${dirtyCount} 处改动`
+              : isLocalPreview
+                ? "退出预览"
+                : "锁定并退出"}
           </button>
         </div>
       </div>

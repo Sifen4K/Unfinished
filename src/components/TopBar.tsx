@@ -3,6 +3,7 @@ import { LockIcon } from "./PlatformIcon";
 interface TopBarProps {
   totalCount: number;
   isCreateOpen: boolean;
+  isLocalPreview?: boolean;
   onToggleCreate: () => void;
   onOpenAuth: () => void;
 }
@@ -10,6 +11,7 @@ interface TopBarProps {
 export function TopBar({
   totalCount,
   isCreateOpen,
+  isLocalPreview = false,
   onToggleCreate,
   onOpenAuth
 }: TopBarProps) {
@@ -33,12 +35,20 @@ export function TopBar({
         <button
           type="button"
           className="icon-btn is-unlocked"
-          title="访问凭证与锁定"
+          title={
+            isLocalPreview
+              ? "本地开发预览（点击连接 GitHub 凭证）"
+              : "访问凭证与锁定"
+          }
           onClick={onOpenAuth}
         >
           <LockIcon unlocked={true} />
-          <span>已解锁</span>
-          <span className="status-dot is-unlocked" />
+          <span>{isLocalPreview ? "本地预览" : "已解锁"}</span>
+          <span
+            className={
+              isLocalPreview ? "status-dot is-dirty" : "status-dot is-unlocked"
+            }
+          />
         </button>
       </div>
     </header>

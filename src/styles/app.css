@@ -40,6 +40,17 @@
   --color-plat-deck: oklch(72.49% 0.1161 45.9);
   --color-plat-switch: oklch(68.14% 0.1422 21.5);
   --color-plat-3ds: oklch(69.51% 0.0951 314.6);
+
+  /* Platform corner badge matte brand fills (same hue as icon tints, calibrated for crisp icon legibility) */
+  --color-plat-steam-bg: oklch(52.0% 0.095 237.3);
+  --color-plat-xbox-bg: oklch(52.0% 0.128 146.3);
+  --color-plat-epic-bg: oklch(46.0% 0.016 260.7);
+  --color-plat-ubi-bg: oklch(51.0% 0.098 268.5);
+  --color-plat-pc-bg: oklch(52.0% 0.078 188.0);
+  --color-plat-ps-bg: oklch(51.0% 0.145 261.7);
+  --color-plat-deck-bg: oklch(56.0% 0.130 45.9);
+  --color-plat-switch-bg: oklch(53.0% 0.158 21.5);
+  --color-plat-3ds-bg: oklch(52.0% 0.112 314.6);
 }
 
 :root {
@@ -745,15 +756,32 @@
     text-shadow: var(--cover-title-shadow);
   }
 
-  .game-card.has-cover .plat-tag,
   .game-card.has-cover .priority-badge {
     background: var(--cover-pill-bg);
     backdrop-filter: blur(6px);
   }
 
-  .game-card.has-cover .card-edit-btn:hover {
+  .game-card.has-cover .plat-tag {
+    background: color-mix(in oklch, var(--plat-bg) 90%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .game-card.has-cover:hover .plat-tag {
+    background: color-mix(in oklch, var(--plat-bg) 95%, white 5%);
+  }
+
+  .game-card.has-cover:hover .card-edit-btn,
+  .game-card.has-cover:focus-within .card-edit-btn {
+    background: color-mix(in oklch, var(--bg) 58%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--ink-secondary);
+  }
+
+  .game-card.has-cover .card-edit-btn:hover,
+  .game-card.has-cover .card-edit-btn:focus-visible {
     background: var(--cover-pill-bg);
     backdrop-filter: blur(6px);
+    color: var(--ink);
   }
 
   .game-card.has-cover
@@ -788,12 +816,12 @@
     background: var(--cover-track-bg);
   }
 
-  /* Row 1: Strong Title (Left) + Platform Tag Pills & Priority (Right) */
+  /* Row 1: Strong Title (Left) + Edit / Priority & Top-Right Platform Corner Badge (Right) */
   .card-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
   }
 
   .card-title-wrap {
@@ -842,30 +870,88 @@
 
   .card-head-right {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    align-items: flex-start;
+    flex-wrap: nowrap;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 5px;
     flex-shrink: 0;
-    max-width: 48%;
-    margin-top: 1px;
   }
 
-  /* Platform Tags */
+  /* Flush Top-Right Platform Corner Badge (Icon-Only, Brand-Tinted Fill) */
+  .card-plat-corner {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    margin-top: -10px;
+    margin-right: -11px;
+    border-bottom-left-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: -1px 2px 6px oklch(0% 0 0 / 0.28);
+    flex-shrink: 0;
+  }
+
+  .card-plat-corner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-left: 1px solid color-mix(in oklch, white 18%, transparent);
+    border-bottom: 1px solid color-mix(in oklch, white 18%, transparent);
+    border-bottom-left-radius: var(--radius-md);
+    pointer-events: none;
+  }
+
   .plat-tag {
+    --plat-bg: var(--bg-pill);
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 19px;
-    padding: 0 6px 0 5px;
-    background: var(--bg-pill);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-xs);
+    justify-content: center;
+    width: 26px;
+    height: 24px;
+    padding-top: 1px;
+    background: var(--plat-bg);
+    color: oklch(98.5% 0.004 260);
+    line-height: 1;
+    flex-shrink: 0;
+    transition: background-color 140ms var(--ease);
+  }
+
+  .plat-tag:first-child {
+    padding-left: 1px;
+  }
+
+  .plat-tag:last-child {
+    width: 27px;
+    padding-right: 1px;
+  }
+
+  .plat-tag:only-child {
+    width: 28px;
+  }
+
+  .plat-tag + .plat-tag {
+    border-left: 1px solid oklch(0% 0 0 / 0.24);
+  }
+
+  .game-card:hover .plat-tag {
+    background: color-mix(in oklch, var(--plat-bg) 94%, white 6%);
+  }
+
+  .plat-tag.plat-steam { --plat-bg: var(--color-plat-steam-bg); }
+  .plat-tag.plat-xbox { --plat-bg: var(--color-plat-xbox-bg); }
+  .plat-tag.plat-epic { --plat-bg: var(--color-plat-epic-bg); }
+  .plat-tag.plat-ubi { --plat-bg: var(--color-plat-ubi-bg); }
+  .plat-tag.plat-pc { --plat-bg: var(--color-plat-pc-bg); }
+  .plat-tag.plat-ps { --plat-bg: var(--color-plat-ps-bg); }
+  .plat-tag.plat-deck { --plat-bg: var(--color-plat-deck-bg); }
+  .plat-tag.plat-switch { --plat-bg: var(--color-plat-switch-bg); }
+  .plat-tag.plat-3ds { --plat-bg: var(--color-plat-3ds-bg); }
+  .plat-tag.plat-more {
+    --plat-bg: oklch(42.0% 0.015 261.0);
     font-family: var(--font-mono);
     font-size: 10px;
-    line-height: 1;
-    color: var(--ink-secondary);
-    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
   }
 
   .plat-icon {
@@ -885,12 +971,18 @@
   .plat-icon.plat-switch { color: var(--color-plat-switch); }
   .plat-icon.plat-3ds { color: var(--color-plat-3ds); }
 
+  .card-plat-corner .plat-tag .plat-icon {
+    color: oklch(98.5% 0.004 260);
+    filter: drop-shadow(0 0.5px 1px oklch(0% 0 0 / 0.28));
+  }
+
   .priority-badge {
     font-family: var(--font-mono);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.02em;
     height: 18px;
+    margin-top: 1px;
     padding: 0 5px;
     display: inline-flex;
     align-items: center;
@@ -906,18 +998,23 @@
   .card-edit-btn {
     width: 18px;
     height: 18px;
+    margin-top: 1px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-xs);
     color: var(--ink-muted);
-    opacity: 0.32;
+    opacity: 0;
     transition: opacity 120ms var(--ease), background-color 120ms var(--ease),
       color 120ms var(--ease);
   }
 
-  .game-card:hover .card-edit-btn,
+  .game-card:hover .card-edit-btn {
+    opacity: 0.85;
+  }
+
   .game-card:focus-within .card-edit-btn,
+  .card-edit-btn:hover,
   .card-edit-btn:focus-visible {
     opacity: 1;
   }
@@ -1949,45 +2046,57 @@
   .toast-undo:hover {
     color: var(--ink);
   }
-}
 
-/* Touch devices: keep edit action clearly visible without desktop hover */
-@media (hover: none) {
-  .card-edit-btn {
-    opacity: 0.85;
-  }
-}
+  /* Touch devices: keep edit action clearly visible without desktop hover */
+  @media (hover: none) {
+    .card-edit-btn {
+      opacity: 0.85;
+    }
 
-/* Responsive */
-@media (max-width: 600px) {
-  .shell {
-    padding: 18px 12px 116px;
-  }
-
-  .card-edit-btn {
-    opacity: 0.8;
+    .game-card.has-cover .card-edit-btn {
+      background: color-mix(in oklch, var(--bg) 58%, transparent);
+      backdrop-filter: blur(6px);
+      color: var(--ink-secondary);
+    }
   }
 
-  .kbd-hint {
-    display: none;
-  }
+  /* Responsive */
+  @media (max-width: 600px) {
+    .shell {
+      padding: 18px 12px 116px;
+    }
 
-  .toolbar-right {
-    width: 100%;
-    justify-content: space-between;
-  }
+    .card-edit-btn {
+      opacity: 0.8;
+    }
 
-  .search-input,
-  .search-input:focus {
-    width: 150px;
-  }
+    .game-card.has-cover .card-edit-btn {
+      background: color-mix(in oklch, var(--bg) 58%, transparent);
+      backdrop-filter: blur(6px);
+      color: var(--ink-secondary);
+    }
 
-  .store-filters {
-    padding-left: 0;
-    border-left: none;
-  }
+    .kbd-hint {
+      display: none;
+    }
 
-  .commit-bar-main {
-    flex-wrap: wrap;
+    .toolbar-right {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .search-input,
+    .search-input:focus {
+      width: 150px;
+    }
+
+    .store-filters {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .commit-bar-main {
+      flex-wrap: wrap;
+    }
   }
 }

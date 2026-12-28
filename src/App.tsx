@@ -268,6 +268,7 @@ export function App() {
         <TopBar
           totalCount={store.games.length}
           isCreateOpen={gameDialogMode === "create"}
+          isLocalPreview={store.isLocalPreview}
           onToggleCreate={() => {
             if (gameDialogMode === "create") closeGameDialog();
             else openCreateDialog();
@@ -360,6 +361,7 @@ export function App() {
         tokenScope={store.tokenScope}
         repoConfig={store.repoConfig}
         dirtyCount={store.diffs.length}
+        isLocalPreview={store.isLocalPreview}
         onClose={() => setAuthDialogOpen(false)}
         onModalOpen={handleModalOpen}
         onModalClose={handleModalClose}

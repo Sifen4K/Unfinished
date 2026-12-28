@@ -345,3 +345,25 @@ export function estimateCardHeight(game: GameItem): number {
   }
   return h;
 }
+
+export const MAX_CORNER_PLATFORMS = 3;
+
+export function partitionCornerPlatforms(
+  platforms: readonly PlatformPreset[],
+  maxSlots = MAX_CORNER_PLATFORMS
+): {
+  visible: PlatformPreset[];
+  hidden: PlatformPreset[];
+} {
+  if (maxSlots <= 0) {
+    return { visible: [], hidden: [...platforms] };
+  }
+  if (platforms.length <= maxSlots) {
+    return { visible: [...platforms], hidden: [] };
+  }
+  const visibleCount = Math.max(0, maxSlots - 1);
+  return {
+    visible: platforms.slice(0, visibleCount),
+    hidden: platforms.slice(visibleCount)
+  };
+}
