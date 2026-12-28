@@ -40,14 +40,14 @@ export function UnlockGate({
 
     const cleanToken = token.trim();
     if (!cleanToken) {
-      setErrorMsg("请输入 GitHub Token");
+      setErrorMsg("请输入 Token");
       return;
     }
 
     const targetRepo = editingRepo ? parseRepoSlug(repoSlug) : repoConfig;
     if (!isRepoConfigured(targetRepo)) {
       setEditingRepo(true);
-      setErrorMsg("请填写仓库地址（格式：owner/repo）");
+      setErrorMsg("请填写 owner/repo");
       return;
     }
 
@@ -58,18 +58,18 @@ export function UnlockGate({
     } catch (err) {
       if (err instanceof GitHubApiError) {
         if (err.code === "UNAUTHORIZED") {
-          setErrorMsg("Token 无效或已过期");
+          setErrorMsg("凭证无效或已过期");
         } else if (err.code === "FORBIDDEN") {
-          setErrorMsg("Token 缺少仓库写入权限（Contents: Read and write）");
+          setErrorMsg("权限不足");
         } else if (err.code === "NOT_FOUND") {
-          setErrorMsg("仓库不存在，或该 Token 未授权此仓库");
+          setErrorMsg("目标不可访问");
         } else if (err.code === "NETWORK") {
-          setErrorMsg("无法连接 GitHub，请检查网络");
+          setErrorMsg("网络异常");
         } else {
-          setErrorMsg(err.message);
+          setErrorMsg("验证失败");
         }
       } else {
-        setErrorMsg("验证失败，请稍后重试");
+        setErrorMsg("验证失败");
       }
     } finally {
       setSubmitting(false);
@@ -83,14 +83,11 @@ export function UnlockGate({
           <div className="unlock-emblem" aria-hidden="true">
             <LockIcon unlocked={false} />
           </div>
-          <h1 className="unlock-title">游戏补不完计划</h1>
-          <p className="unlock-subtitle">正在验证访问凭证...</p>
+          <h1 className="unlock-title">Unfinished</h1>
         </div>
       </div>
     );
   }
-
-  const displaySlug = formatRepoSlug(repoConfig, false);
 
   return (
     <div className="unlock-gate">
@@ -99,8 +96,7 @@ export function UnlockGate({
           <div className="unlock-emblem" aria-hidden="true">
             <LockIcon unlocked={false} />
           </div>
-          <h1 className="unlock-title">游戏补不完计划</h1>
-          <p className="unlock-subtitle">仅本人可见 · 输入 Token 解锁</p>
+          <h1 className="unlock-title">Unfinished</h1>
         </div>
 
         <form className="unlock-form" onSubmit={(e) => void handleSubmit(e)}>
@@ -109,8 +105,8 @@ export function UnlockGate({
               type="text"
               className="unlock-input unlock-mono"
               value={repoSlug}
-              placeholder="仓库：owner/repo"
-              aria-label="GitHub 仓库（owner/repo）"
+              placeholder="owner/repo"
+              aria-label="Repository"
               autoComplete="off"
               spellCheck={false}
               onChange={(e) => setRepoSlug(e.target.value)}
@@ -121,8 +117,8 @@ export function UnlockGate({
             type="password"
             className="unlock-input unlock-mono"
             value={token}
-            placeholder="github_pat_..."
-            aria-label="GitHub Fine-grained Token"
+            placeholder="Token"
+            aria-label="Access Token"
             autoComplete="off"
             autoFocus={!editingRepo}
             onChange={(e) => setToken(e.target.value)}
@@ -139,30 +135,16 @@ export function UnlockGate({
               <span>记住此设备</span>
             </label>
 
-            {configured && !editingRepo && (
-              <button
-                type="button"
-                className="unlock-repo-link"
-                title="点击修改目标仓库"
-                onClick={() => {
-                  setRepoSlug(formatRepoSlug(repoConfig, true));
-                  setEditingRepo(true);
-                }}
-              >
-                {displaySlug}
-              </button>
-            )}
-
-            {configured && editingRepo && (
+            {configured && (
               <button
                 type="button"
                 className="unlock-repo-link"
                 onClick={() => {
                   setRepoSlug(formatRepoSlug(repoConfig, true));
-                  setEditingRepo(false);
+                  setEditingRepo((prev) => !prev);
                 }}
               >
-                使用默认仓库
+                {editingRepo ? "默认" : "仓库"}
               </button>
             )}
           </div>
