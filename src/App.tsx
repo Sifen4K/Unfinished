@@ -6,6 +6,7 @@ import { GameDialog } from "./components/GameDialog";
 import { MasonryBoard } from "./components/MasonryBoard";
 import { Toast } from "./components/Toast";
 import { TopBar } from "./components/TopBar";
+import { UnlockGate } from "./components/UnlockGate";
 import { matchesPlatformAndSearch, matchesStatusFilter } from "./domain/status";
 import { useGameStore } from "./hooks/useGameStore";
 import type {
@@ -146,17 +147,27 @@ export function App() {
     [store.isUnlocked]
   );
 
-  // Close edit dialog if user locks session or editing target disappears
+  // Close dialogs cleanly if session locks or editing target disappears
   useEffect(() => {
-    if (!store.isUnlocked && gameDialogMode !== null) {
-      closeGameDialog();
+    if (!store.isUnlocked) {
+      if (gameDialogMode !== null) closeGameDialog();
+      if (authDialogOpen) setAuthDialogOpen(false);
+      setActiveModalEl(null);
     } else if (gameDialogMode === "edit" && !editingGame) {
       closeGameDialog();
     }
-  }, [store.isUnlocked, gameDialogMode, editingGame, closeGameDialog]);
+  }, [
+    store.isUnlocked,
+    gameDialogMode,
+    authDialogOpen,
+    editingGame,
+    closeGameDialog
+  ]);
 
-  // Global keyboard shortcuts: /, N, Esc, Ctrl/Cmd+Z
+  // Global keyboard shortcuts (active only when unlocked)
   useEffect(() => {
+    if (!store.isUnlocked) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
 
@@ -174,7 +185,6 @@ export function App() {
         !e.altKey &&
         e.key.toLowerCase() === "z" &&
         !typing &&
-        store.isUnlocked &&
         !authDialogOpen &&
         gameDialogMode !== "create"
       ) {
@@ -198,7 +208,7 @@ export function App() {
       if (e.key === "/") {
         e.preventDefault();
         searchInputRef.current?.focus();
-      } else if ((e.key === "n" || e.key === "N") && store.isUnlocked) {
+      } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         openCreateDialog();
       }
@@ -223,6 +233,20 @@ export function App() {
     }
   };
 
+  // Unauthenticated state: render ONLY the minimal unlock gate (zero list/data visibility)
+  if (!store.isUnlocked) {
+    return (
+      <>
+        <UnlockGate
+          checkingAuth={store.checkingAuth}
+          repoConfig={store.repoConfig}
+          onUnlock={store.unlockWithToken}
+        />
+        <Toast toast={store.toast} onDismiss={store.dismissToast} />
+      </>
+    );
+  }
+
   const hasActiveFilters =
     statusFilter !== "all" ||
     subFilter !== "all" ||
@@ -235,7 +259,6 @@ export function App() {
       <div className="shell">
         <TopBar
           totalCount={store.games.length}
-          isUnlocked={store.isUnlocked}
           isCreateOpen={gameDialogMode === "create"}
           onToggleCreate={() => {
             if (gameDialogMode === "create") closeGameDialog();
@@ -276,7 +299,7 @@ export function App() {
           statusFilter={statusFilter}
           hasActiveFilters={hasActiveFilters}
           search={search}
-          isUnlocked={store.isUnlocked}
+          isUnlocked={true}
           collapsedSections={collapsedSections}
           onToggleSection={(sectionId) =>
             setCollapsedSections((prev) => ({
@@ -293,7 +316,7 @@ export function App() {
       </div>
 
       <CommitBar
-        isUnlocked={store.isUnlocked}
+        isUnlocked={true}
         diffs={store.diffs}
         committing={store.committing}
         pullingRemote={store.pullingRemote}
@@ -326,17 +349,13 @@ export function App() {
 
       <AuthDialog
         open={authDialogOpen}
-        isUnlocked={store.isUnlocked}
-        dirtyCount={store.diffs.length}
         tokenScope={store.tokenScope}
         repoConfig={store.repoConfig}
-        autoDetectedRepo={store.autoDetectedRepo}
-        hasCustomRepo={store.hasCustomRepo}
+        dirtyCount={store.diffs.length}
         onClose={() => setAuthDialogOpen(false)}
         onModalOpen={handleModalOpen}
         onModalClose={handleModalClose}
         onUnlock={store.unlockWithToken}
-        onSaveRepoConfig={store.saveRepoSettings}
         onLockAndClear={() => {
           store.lockAndClear();
           closeGameDialog();

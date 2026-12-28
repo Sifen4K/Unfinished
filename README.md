@@ -6,8 +6,8 @@
 
 - **单一护眼哑光深色界面**：基于 Tailwind CSS v4 + `oklch()` / `color-mix()` / `mask-image`，2 行高密度卡片 + `ResizeObserver` 最短列瀑布流。
 - **半透明封面背景**：新建或编辑游戏时自动检索 Steam 官方横版头图（`460×215`）及 Wikidata/Wikipedia 封面供候选点选，抓不到或加载失败时静默回退为哑光纯色卡片。
-- **默认访客只读 + 本人 PAT 鉴权**：仓库零密钥，仅本人持单仓 Fine-grained PAT 验证写权限后可编辑，修改暂存后通过底部提交栏手动提交至 `public/data/games.json`。
-- **全端秒级同步**：打开或切回标签页自动通过 GitHub Contents API + `ETag` 条件请求同步最新内容，限流或离线时自动降级读取静态 `./data/games.json`。
+- **私密锁屏 + 本人 PAT 鉴权**：未登录时仅展示极简解锁页，不请求也不渲染任何游戏列表数据；仓库零密钥，仅本人持单仓 Fine-grained PAT 验证写权限后方可查看与编辑，修改通过底部提交栏手动提交至 `public/data/games.json`。
+- **全端秒级同步**：解锁后与切回标签页时自动通过 GitHub Contents API + `ETag` 条件请求同步最新内容，锁定退出时立即清空本地凭证与缓存。
 - **三重删除撤回**：原生 Popover API 顶层 Toast「撤回」（在打开 `<dialog>` 弹窗时依然可点）+ `Ctrl/Cmd+Z` + 提交栏变更面板逐条撤回。
 
 ---
@@ -32,9 +32,10 @@
    - 将 **Contents** 设置为 **Read and write**（GitHub 会自动附带 `Metadata: Read-only`）。
    - 其他所有权限保持 **No access**。
 5. 点击 **Generate token** 并复制生成的 `github_pat_...`。
-6. 打开已部署的网页，点击右上角 **只读模式** 按钮，粘贴 Token 并选择保存方式（默认「仅本次会话有效」），点击 **解锁编辑** 即可开始记录并手动提交。
+6. 打开已部署的网页，在解锁页输入 Token（勾选「记住此设备」可免重复输入，GitHub Pages 会自动识别当前仓库），点击 **解锁** 即可查看与管理列表。
 
-> 若使用自定义域名或本地调试，请在权限弹窗中展开 **仓库配置**，手动填写 `Owner`、`Repo` 与分支名（留空分支将在解锁时自动采纳仓库默认分支）。
+> 本地调试或使用自定义域名时，直接按 `owner/repo`（支持粘贴仓库链接或 `owner/repo@分支`）填写仓库即可。
+> 若希望连 GitHub 仓库内的 `public/data/games.json` 也不被他人直接查看，建议将仓库设为 **Private**（GitHub Pro/Team 账号可直接开启 Private Pages，或通过 Cloudflare Pages / Vercel 静态托管）。
 
 ---
 

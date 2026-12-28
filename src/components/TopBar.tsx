@@ -2,7 +2,6 @@ import { LockIcon } from "./PlatformIcon";
 
 interface TopBarProps {
   totalCount: number;
-  isUnlocked: boolean;
   isCreateOpen: boolean;
   onToggleCreate: () => void;
   onOpenAuth: () => void;
@@ -10,7 +9,6 @@ interface TopBarProps {
 
 export function TopBar({
   totalCount,
-  isUnlocked,
   isCreateOpen,
   onToggleCreate,
   onOpenAuth
@@ -23,28 +21,24 @@ export function TopBar({
       </div>
 
       <div className="topbar-actions">
-        {isUnlocked && (
-          <button
-            type="button"
-            className={isCreateOpen ? "add-trigger is-open" : "add-trigger"}
-            onClick={onToggleCreate}
-          >
-            <span>+ 添加</span>
-            <span className="kbd-hint">N</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={isCreateOpen ? "add-trigger is-open" : "add-trigger"}
+          onClick={onToggleCreate}
+        >
+          <span>+ 添加</span>
+          <span className="kbd-hint">N</span>
+        </button>
 
         <button
           type="button"
-          className={isUnlocked ? "icon-btn is-unlocked" : "icon-btn"}
-          title="权限与同步设置"
+          className="icon-btn is-unlocked"
+          title="访问凭证与锁定"
           onClick={onOpenAuth}
         >
-          <LockIcon unlocked={isUnlocked} />
-          <span>{isUnlocked ? "编辑已解锁" : "只读模式"}</span>
-          <span
-            className={isUnlocked ? "status-dot is-unlocked" : "status-dot"}
-          />
+          <LockIcon unlocked={true} />
+          <span>已解锁</span>
+          <span className="status-dot is-unlocked" />
         </button>
       </div>
     </header>

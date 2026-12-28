@@ -131,3 +131,48 @@ export function detectRepoFromLocation(
 export function isRepoConfigured(config: RepoConfig): boolean {
   return Boolean(config.owner.trim() && config.repo.trim());
 }
+
+export function parseRepoSlug(raw: string): RepoConfig {
+  let cleaned = raw.trim();
+  if (!cleaned) {
+    return { owner: "", repo: "", branch: "" };
+  }
+
+  // Allow pasting full GitHub URLs like https://github.com/owner/repo
+  cleaned = cleaned
+    .replace(/^https?:\/\/github\.com\//i, "")
+    .replace(/^github\.com\//i, "")
+    .replace(/^\/+|\/+$/g, "");
+
+  let branch = "";
+  const atIndex = cleaned.lastIndexOf("@");
+  if (atIndex > 0) {
+    branch = cleaned.slice(atIndex + 1).trim();
+    cleaned = cleaned.slice(0, atIndex).trim();
+  }
+
+  const parts = cleaned.split("/").filter(Boolean);
+  if (parts.length < 2) {
+    return { owner: "", repo: "", branch: "" };
+  }
+
+  const owner = parts[0]!.trim();
+  const repo = parts[1]!.replace(/\.git$/i, "").trim();
+
+  return { owner, repo, branch };
+}
+
+export function formatRepoSlug(
+  config: RepoConfig,
+  includeBranch = false
+): string {
+  const owner = config.owner.trim();
+  const repo = config.repo.trim();
+  if (!owner || !repo) return "";
+  const base = `${owner}/${repo}`;
+  const branch = config.branch.trim();
+  if (includeBranch && branch && branch !== DEFAULT_BRANCH) {
+    return `${base}@${branch}`;
+  }
+  return base;
+}

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { detectRepoFromLocation } from "../src/constants/platforms";
+import {
+  detectRepoFromLocation,
+  formatRepoSlug,
+  parseRepoSlug
+} from "../src/constants/platforms";
 import {
   buildCommitMessage,
   computeDiffs,
@@ -231,6 +235,42 @@ describe("domain/status", () => {
         pathname: "/"
       })
     ).toEqual({ owner: "", repo: "", branch: "main" });
+  });
+
+  it("parses and formats compact owner/repo slugs and GitHub URLs", () => {
+    expect(parseRepoSlug("Sifen4K/Unfinished")).toEqual({
+      owner: "Sifen4K",
+      repo: "Unfinished",
+      branch: ""
+    });
+    expect(parseRepoSlug("Sifen4K/Unfinished@master")).toEqual({
+      owner: "Sifen4K",
+      repo: "Unfinished",
+      branch: "master"
+    });
+    expect(parseRepoSlug("https://github.com/Sifen4K/Unfinished.git")).toEqual({
+      owner: "Sifen4K",
+      repo: "Unfinished",
+      branch: ""
+    });
+    expect(parseRepoSlug("invalid")).toEqual({
+      owner: "",
+      repo: "",
+      branch: ""
+    });
+
+    expect(
+      formatRepoSlug(
+        { owner: "Sifen4K", repo: "Unfinished", branch: "main" },
+        true
+      )
+    ).toBe("Sifen4K/Unfinished");
+    expect(
+      formatRepoSlug(
+        { owner: "Sifen4K", repo: "Unfinished", branch: "master" },
+        true
+      )
+    ).toBe("Sifen4K/Unfinished@master");
   });
 
   it("validates cover URLs strictly (HTTPS only, no embedded credentials)", () => {
