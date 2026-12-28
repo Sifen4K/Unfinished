@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T10:35:32.727Z",
+  "updatedAt": "2026-12-28T12:15:47.558Z",
   "games": [
     {
       "id": "18f4e6c4-d1ac-4495-87fb-8f8c0684a09f",
@@ -230,8 +230,8 @@
       "note": "",
       "children": [
         {
-          "id": "5d503304-20b4-41c4-9adc-f4625b01447d",
-          "title": "DLC海葬",
+          "id": "ccc9c5d6-515d-4ff5-a401-117e30a97187",
+          "title": "海葬",
           "progress": 0
         }
       ]
