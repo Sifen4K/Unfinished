@@ -253,6 +253,18 @@ describe("domain/status", () => {
       repo: "Unfinished",
       branch: ""
     });
+    expect(
+      parseRepoSlug("https://www.github.com/Sifen4K/Unfinished?tab=readme#top")
+    ).toEqual({
+      owner: "Sifen4K",
+      repo: "Unfinished",
+      branch: ""
+    });
+    expect(parseRepoSlug("bad owner/Unfinished")).toEqual({
+      owner: "",
+      repo: "",
+      branch: ""
+    });
     expect(parseRepoSlug("invalid")).toEqual({
       owner: "",
       repo: "",

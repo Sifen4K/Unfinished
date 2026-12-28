@@ -140,8 +140,9 @@ export function parseRepoSlug(raw: string): RepoConfig {
 
   // Allow pasting full GitHub URLs like https://github.com/owner/repo
   cleaned = cleaned
-    .replace(/^https?:\/\/github\.com\//i, "")
-    .replace(/^github\.com\//i, "")
+    .replace(/^https?:\/\/(?:www\.)?github\.com\//i, "")
+    .replace(/^(?:www\.)?github\.com\//i, "")
+    .replace(/[?#].*$/, "")
     .replace(/^\/+|\/+$/g, "");
 
   let branch = "";
@@ -158,6 +159,10 @@ export function parseRepoSlug(raw: string): RepoConfig {
 
   const owner = parts[0]!.trim();
   const repo = parts[1]!.replace(/\.git$/i, "").trim();
+
+  if (!owner || !repo || /\s/.test(owner) || /\s/.test(repo)) {
+    return { owner: "", repo: "", branch: "" };
+  }
 
   return { owner, repo, branch };
 }

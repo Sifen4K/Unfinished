@@ -228,6 +228,50 @@ describe("services/github - fetchGamesDocument", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("throws INVALID_RESPONSE instead of NETWORK when 200 OK body contains malformed JSON", async () => {
+    const cache = createMemoryCache();
+    const corruptBase64 = encodeUtf8Base64("{not-valid-json");
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ content: corruptBase64, sha: "sha-bad" }),
+          { status: 200 }
+        )
+    );
+
+    await expect(
+      fetchGamesDocument(TEST_REPO, {
+        allowStaticFallback: false,
+        bypassCache: true,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        cache
+      })
+    ).rejects.toMatchObject({ status: 200, code: "INVALID_RESPONSE" });
+  });
+
+  it("throws NOT_FOUND on 404 when GitHub reports a missing branch ref", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ message: "No commit found for the ref ghost-branch" }),
+          { status: 404 }
+        )
+    );
+
+    await expect(
+      fetchGamesDocument(
+        { owner: "demo-user", repo: "Unfinished", branch: "ghost-branch" },
+        {
+          allowStaticFallback: false,
+          bypassCache: true,
+          fetchImpl: mockFetch as unknown as typeof fetch,
+          cache
+        }
+      )
+    ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
+  });
+
   it("falls back gracefully on 404 from GitHub Contents API", async () => {
     const cache = createMemoryCache();
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -427,6 +471,25 @@ describe("services/github - commitGamesDocument", () => {
         { fetchImpl: mockFetch as unknown as typeof fetch, cache }
       )
     ).rejects.toMatchObject({ status: 422, code: "CONFLICT" });
+  });
+
+  it("rejects commit with UNAUTHORIZED when token is blank", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn();
+
+    await expect(
+      commitGamesDocument(
+        {
+          config: TEST_REPO,
+          token: "   ",
+          games: [SAMPLE_GAME],
+          sha: "sha-1",
+          message: "chore(games): 新增 1"
+        },
+        { fetchImpl: mockFetch as unknown as typeof fetch, cache }
+      )
+    ).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it.each([

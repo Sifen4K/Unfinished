@@ -72,6 +72,7 @@ export function GameDialog({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const abortCtrlRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
+  const backdropPointerDownRef = useRef(false);
 
   const isCreate = mode === "create";
   const sessionKey = mode && game ? `${mode}:${game.id}` : null;
@@ -157,12 +158,30 @@ export function GameDialog({
     }
   }, [sessionKey, mode, cancelCoverRequests, onModalOpen, onModalClose]);
 
-  // Keep cover URL input synced if cover changes externally (e.g. via CommitBar single-diff revert)
+  // Keep inputs synced if the game changes externally (e.g. background multi-device sync)
   useEffect(() => {
     if (mode === "edit" && game) {
       setCoverUrlInput(game.cover ?? "");
     }
   }, [mode, game?.cover]);
+
+  useEffect(() => {
+    if (mode === "edit" && game) {
+      setTitleInput((prev) => (prev.trim() === game.title ? prev : game.title));
+    }
+  }, [mode, game?.title]);
+
+  useEffect(() => {
+    if (mode === "edit" && game) {
+      setNoteInput((prev) => (prev.trim() === game.note ? prev : game.note));
+    }
+  }, [mode, game?.note]);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const timer = window.setTimeout(() => setConfirmDelete(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmDelete]);
 
   // Abort in-flight cover searches and clean up modal registration on unmount
   useEffect(() => {
@@ -180,6 +199,10 @@ export function GameDialog({
     const query = rawQuery.trim();
     if (!query) return;
 
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
     if (abortCtrlRef.current) {
       abortCtrlRef.current.abort();
     }
@@ -350,6 +373,7 @@ export function GameDialog({
 
   const handleRemoveChild = (childId: string) => {
     if (isCreate) {
+      const draftId = activeGame.id;
       const idx = activeGame.children.findIndex((c) => c.id === childId);
       const removed = activeGame.children[idx];
       if (!removed) return;
@@ -365,7 +389,11 @@ export function GameDialog({
         `已移除子项「${removed.title}」`,
         () => {
           setDraft((prev) => {
-            if (!prev || prev.children.some((c) => c.id === removed.id)) {
+            if (
+              !prev ||
+              prev.id !== draftId ||
+              prev.children.some((c) => c.id === removed.id)
+            ) {
               return prev;
             }
             const nextChildren = [...prev.children];
@@ -462,8 +490,14 @@ export function GameDialog({
         e.preventDefault();
         onClose();
       }}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === dialogRef.current;
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) {
+        const shouldClose =
+          backdropPointerDownRef.current && e.target === dialogRef.current;
+        backdropPointerDownRef.current = false;
+        if (shouldClose) {
           onClose();
         }
       }}
@@ -659,7 +693,9 @@ export function GameDialog({
             <span className="cover-preview-label">
               {showPreviewCover
                 ? titleInput.trim() || "已设置封面背景"
-                : "当前：默认哑光纯色背景"}
+                : activeGame.cover && previewFailedUrl === activeGame.cover
+                  ? "封面加载失败，将回退为默认纯色背景"
+                  : "当前：默认哑光纯色背景"}
             </span>
 
             <div className="modal-footer-right">

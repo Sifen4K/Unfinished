@@ -36,6 +36,7 @@ export function AuthDialog({
 }: AuthDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const wasOpenRef = useRef(false);
+  const backdropPointerDownRef = useRef(false);
 
   const [showSwitch, setShowSwitch] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
@@ -78,6 +79,16 @@ export function AuthDialog({
     };
   }, [onModalClose]);
 
+  useEffect(() => {
+    if (!confirmLock) return;
+    if (dirtyCount === 0) {
+      setConfirmLock(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setConfirmLock(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmLock, dirtyCount]);
+
   const handleSwitchSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -101,6 +112,9 @@ export function AuthDialog({
       setTokenInput("");
       onClose();
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       if (err instanceof GitHubApiError) {
         setErrorMsg(err.message);
       } else {
@@ -112,6 +126,7 @@ export function AuthDialog({
   };
 
   const handleLockClick = () => {
+    if (submitting) return;
     if (dirtyCount > 0 && !confirmLock) {
       setConfirmLock(true);
       return;
@@ -128,10 +143,16 @@ export function AuthDialog({
       aria-labelledby="authDialogTitle"
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!submitting) onClose();
+      }}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === dialogRef.current;
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) {
+        const shouldClose =
+          backdropPointerDownRef.current && e.target === dialogRef.current;
+        backdropPointerDownRef.current = false;
+        if (shouldClose && !submitting) {
           onClose();
         }
       }}
@@ -145,6 +166,7 @@ export function AuthDialog({
             type="button"
             className="icon-btn"
             aria-label="关闭"
+            disabled={submitting}
             onClick={onClose}
           >
             ×
@@ -231,6 +253,7 @@ export function AuthDialog({
           <button
             type="button"
             className="btn-ghost"
+            disabled={submitting}
             onClick={() => {
               setErrorMsg("");
               setShowSwitch((prev) => !prev);
@@ -246,6 +269,7 @@ export function AuthDialog({
                 ? "btn-danger-outline is-confirming"
                 : "btn-danger-outline"
             }
+            disabled={submitting}
             onClick={handleLockClick}
           >
             {confirmLock ? `确认放弃 ${dirtyCount} 处改动` : "锁定并退出"}

@@ -245,6 +245,11 @@
     color: var(--ink);
   }
 
+  .icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .icon-btn.is-unlocked {
     color: var(--ink);
   }
@@ -1196,7 +1201,7 @@
     background: var(--bg-elevated);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
-    pointer-events: auto;
+    pointer-events: none;
     transform: translateY(16px);
     opacity: 0;
     visibility: hidden;
@@ -1205,6 +1210,7 @@
   }
 
   .commit-bar.is-visible {
+    pointer-events: auto;
     transform: translateY(0);
     opacity: 1;
     visibility: visible;
@@ -1869,6 +1875,11 @@
   .btn-danger-outline.is-confirming {
     background: color-mix(in oklch, var(--danger) 14%, transparent);
     border-color: var(--danger);
+  }
+
+  .btn-danger-outline:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .modal-footer {

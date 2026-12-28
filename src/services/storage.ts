@@ -172,6 +172,25 @@ export function clearGamesCache(config: RepoConfig): void {
   }
 }
 
+export function clearAllGamesCache(): void {
+  const store = getStorage("local");
+  if (!store) return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key && key.startsWith(CACHE_KEY_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      store.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const defaultGamesCache: GamesCacheAdapter = {
   load: loadGamesCache,
   save: saveGamesCache,

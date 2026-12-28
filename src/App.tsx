@@ -147,12 +147,18 @@ export function App() {
     [store.isUnlocked]
   );
 
-  // Close dialogs cleanly if session locks or editing target disappears
+  // Close dialogs and clear ephemeral search/filter state cleanly on lock
   useEffect(() => {
     if (!store.isUnlocked) {
       if (gameDialogMode !== null) closeGameDialog();
       if (authDialogOpen) setAuthDialogOpen(false);
       setActiveModalEl(null);
+      setStatusFilter("all");
+      setSubFilter("all");
+      setDevice("all");
+      setPcStore("all");
+      setSearch("");
+      setCollapsedSections({});
     } else if (gameDialogMode === "edit" && !editingGame) {
       closeGameDialog();
     }
@@ -183,6 +189,7 @@ export function App() {
         (e.ctrlKey || e.metaKey) &&
         !e.shiftKey &&
         !e.altKey &&
+        !e.repeat &&
         e.key.toLowerCase() === "z" &&
         !typing &&
         !authDialogOpen &&
@@ -240,6 +247,7 @@ export function App() {
         <UnlockGate
           checkingAuth={store.checkingAuth}
           repoConfig={store.repoConfig}
+          hasCustomRepo={store.hasCustomRepo}
           onUnlock={store.unlockWithToken}
         />
         <Toast toast={store.toast} onDismiss={store.dismissToast} />

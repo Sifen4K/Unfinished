@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   formatRepoSlug,
   isRepoConfigured,
@@ -11,6 +11,7 @@ import { LockIcon } from "./PlatformIcon";
 interface UnlockGateProps {
   checkingAuth: boolean;
   repoConfig: RepoConfig;
+  hasCustomRepo: boolean;
   onUnlock: (
     token: string,
     scope: TokenStorageScope,
@@ -21,6 +22,7 @@ interface UnlockGateProps {
 export function UnlockGate({
   checkingAuth,
   repoConfig,
+  hasCustomRepo,
   onUnlock
 }: UnlockGateProps) {
   const configured = isRepoConfigured(repoConfig);
@@ -33,6 +35,15 @@ export function UnlockGate({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  useEffect(() => {
+    if (!editingRepo) {
+      setRepoSlug(formatRepoSlug(repoConfig, true));
+    }
+    if (!configured) {
+      setEditingRepo(true);
+    }
+  }, [configured, editingRepo, repoConfig]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -44,7 +55,11 @@ export function UnlockGate({
       return;
     }
 
-    const targetRepo = editingRepo ? parseRepoSlug(repoSlug) : repoConfig;
+    const targetRepo = editingRepo
+      ? parseRepoSlug(repoSlug)
+      : hasCustomRepo
+        ? repoConfig
+        : { ...repoConfig, branch: "" };
     if (!isRepoConfigured(targetRepo)) {
       setEditingRepo(true);
       setErrorMsg("请填写 owner/repo");
@@ -56,6 +71,9 @@ export function UnlockGate({
       await onUnlock(cleanToken, remember ? "local" : "session", targetRepo);
       setToken("");
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       if (err instanceof GitHubApiError) {
         if (err.code === "UNAUTHORIZED") {
           setErrorMsg("凭证无效或已过期");
@@ -108,6 +126,7 @@ export function UnlockGate({
               placeholder="owner/repo"
               aria-label="Repository"
               autoComplete="off"
+              autoFocus={editingRepo}
               spellCheck={false}
               onChange={(e) => setRepoSlug(e.target.value)}
             />

@@ -30,8 +30,9 @@ export async function searchCheapShark(
   if (!res.ok) return [];
 
   const list = (await res.json()) as CheapSharkGameItem[] | null;
+  if (!Array.isArray(list)) return [];
   const out: CoverCandidate[] = [];
-  for (const item of list ?? []) {
+  for (const item of list) {
     if (isValidSteamAppId(item.steamAppID)) {
       out.push({
         url: steamHeaderUrl(item.steamAppID),
@@ -85,11 +86,11 @@ export async function searchWikidataSteam(
 
   const searchJson = (await searchRes.json()) as WikidataSearchResponse;
   const ids = (searchJson.search ?? [])
-    .map((x) => x.id)
-    .filter((id): id is string => Boolean(id));
+    .map((x) => x.id?.trim())
+    .filter((id): id is string => Boolean(id && /^Q\d+$/i.test(id)));
   if (ids.length === 0) return [];
 
-  const entUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join("|")}&props=claims|labels&languages=zh|en&languagefallback=1&format=json&origin=*`;
+  const entUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(ids.join("|"))}&props=claims|labels&languages=zh|en&languagefallback=1&format=json&origin=*`;
   const entRes = await fetchImpl(entUrl, { signal });
   if (!entRes.ok) return [];
 
@@ -153,10 +154,13 @@ export async function searchWikipediaCovers(
   return out;
 }
 
+const DEFAULT_COVER_SEARCH_TIMEOUT_MS = 6000;
+
 export async function searchGameCovers(
   rawQuery: string,
   signal?: AbortSignal,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = DEFAULT_COVER_SEARCH_TIMEOUT_MS
 ): Promise<CoverCandidate[]> {
   if (signal?.aborted) {
     throw new DOMException("Cover search aborted", "AbortError");
@@ -164,15 +168,34 @@ export async function searchGameCovers(
   const query = rawQuery.trim();
   if (!query) return [];
 
-  const settled = await Promise.allSettled([
-    searchCheapShark(query, signal, fetchImpl),
-    searchWikidataSteam(query, signal, fetchImpl),
-    searchWikipediaCovers(query, "zh", signal, fetchImpl),
-    searchWikipediaCovers(query, "en", signal, fetchImpl)
-  ]);
+  const timeoutController = new AbortController();
+  const handleCallerAbort = () => timeoutController.abort();
+  signal?.addEventListener("abort", handleCallerAbort, { once: true });
+  const timer =
+    timeoutMs > 0
+      ? setTimeout(() => timeoutController.abort(), timeoutMs)
+      : null;
+
+  let settled: PromiseSettledResult<CoverCandidate[]>[];
+  try {
+    settled = await Promise.allSettled([
+      searchCheapShark(query, timeoutController.signal, fetchImpl),
+      searchWikidataSteam(query, timeoutController.signal, fetchImpl),
+      searchWikipediaCovers(query, "zh", timeoutController.signal, fetchImpl),
+      searchWikipediaCovers(query, "en", timeoutController.signal, fetchImpl)
+    ]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+    signal?.removeEventListener("abort", handleCallerAbort);
+  }
 
   if (signal?.aborted) {
     throw new DOMException("Cover search aborted", "AbortError");
+  }
+
+  const anyFulfilled = settled.some((result) => result.status === "fulfilled");
+  if (!anyFulfilled) {
+    throw new Error("All cover search providers failed");
   }
 
   const seen = new Set<string>();

@@ -30,7 +30,9 @@ export function useColumnCount(containerRef: RefObject<HTMLElement | null>): num
     updateFromWidth(node.clientWidth || getFallbackWidth());
 
     if (typeof ResizeObserver === "undefined") {
-      return;
+      const onResize = () => updateFromWidth(node.clientWidth || getFallbackWidth());
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
     }
 
     const observer = new ResizeObserver((entries) => {

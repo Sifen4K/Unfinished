@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PLATFORM_BADGE_MAP } from "../constants/platforms";
 import { getCategory } from "../domain/status";
 import type { FiniteProgress, GameItem } from "../types/game";
@@ -28,6 +28,11 @@ export function GameCard({
   onSelectChildProgress
 }: GameCardProps) {
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!game.cover) {
+      setFailedCoverUrl(null);
+    }
+  }, [game.cover]);
   const showCover = Boolean(game.cover && game.cover !== failedCoverUrl);
   const cat = getCategory(game);
 

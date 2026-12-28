@@ -256,11 +256,21 @@ export async function fetchGamesDocument(
   let apiError: GitHubApiError | null = null;
 
   try {
-    const res = await fetchImpl(url, {
-      headers,
-      cache: "no-cache",
-      signal: options?.signal
-    });
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        headers,
+        cache: "no-cache",
+        signal: options?.signal
+      });
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      throw new GitHubApiError(
+        "无法连接 GitHub API，请检查网络连接。",
+        0,
+        "NETWORK"
+      );
+    }
 
     if (res.status === 304 && cached) {
       return {
@@ -272,11 +282,21 @@ export async function fetchGamesDocument(
     }
 
     if (res.ok) {
-      const payload = (await res.json()) as {
+      let payload: {
         content?: string;
         sha?: string;
         encoding?: string;
       };
+      try {
+        payload = (await res.json()) as typeof payload;
+      } catch {
+        throw new GitHubApiError(
+          "GitHub API 返回的数据格式异常。",
+          res.status,
+          "INVALID_RESPONSE"
+        );
+      }
+
       if (
         typeof payload.content !== "string" ||
         (payload.encoding && payload.encoding !== "base64")
@@ -288,8 +308,18 @@ export async function fetchGamesDocument(
         );
       }
 
-      const decodedText = decodeUtf8Base64(payload.content);
-      const parsed = JSON.parse(decodedText) as unknown;
+      let parsed: unknown;
+      try {
+        const decodedText = decodeUtf8Base64(payload.content);
+        parsed = JSON.parse(decodedText) as unknown;
+      } catch {
+        throw new GitHubApiError(
+          "远程数据文件格式异常，无法解析 JSON。",
+          res.status,
+          "INVALID_RESPONSE"
+        );
+      }
+
       const document = normalizeGamesDocument(parsed);
       const sha = typeof payload.sha === "string" ? payload.sha : null;
       const etag = res.headers.get("etag");
@@ -311,32 +341,50 @@ export async function fetchGamesDocument(
 
     if (res.status === 404) {
       cache.clear(effectiveConfig);
-      if (!allowStaticFallback) {
-        return {
-          document: createEmptyGamesDocument(),
-          sha: null,
-          etag: null,
-          source: "empty-fallback"
-        };
-      }
-      try {
-        const document = await fetchStaticGames({
-          fetchImpl,
-          signal: options?.signal
-        });
-        return { document, sha: null, etag: null, source: "static-fallback" };
-      } catch (err) {
-        if (isAbortError(err)) throw err;
-        return {
-          document: createEmptyGamesDocument(),
-          sha: null,
-          etag: null,
-          source: "empty-fallback"
-        };
-      }
-    }
 
-    if (res.status === 401) {
+      // Distinguish a missing branch/ref ("No commit found for the ref ...") from a not-yet-created data file
+      let notFoundMessage = "";
+      try {
+        const body = (await res.json()) as { message?: unknown };
+        if (typeof body?.message === "string") {
+          notFoundMessage = body.message;
+        }
+      } catch {
+        // Ignore empty or non-JSON 404 bodies
+      }
+
+      if (/no commit found for the ref/i.test(notFoundMessage)) {
+        apiError = new GitHubApiError(
+          `目标分支 "${branch}" 不存在（404）。`,
+          404,
+          "NOT_FOUND"
+        );
+      } else {
+        if (!allowStaticFallback) {
+          return {
+            document: createEmptyGamesDocument(),
+            sha: null,
+            etag: null,
+            source: "empty-fallback"
+          };
+        }
+        try {
+          const document = await fetchStaticGames({
+            fetchImpl,
+            signal: options?.signal
+          });
+          return { document, sha: null, etag: null, source: "static-fallback" };
+        } catch (err) {
+          if (isAbortError(err)) throw err;
+          return {
+            document: createEmptyGamesDocument(),
+            sha: null,
+            etag: null,
+            source: "empty-fallback"
+          };
+        }
+      }
+    } else if (res.status === 401) {
       apiError = new GitHubApiError(
         "Token 无效或已过期（401），请重新验证。",
         401,
@@ -439,6 +487,15 @@ export async function commitGamesDocument(
     );
   }
 
+  const cleanToken = params.token.trim();
+  if (!cleanToken) {
+    throw new GitHubApiError(
+      "缺少 GitHub Token，请重新验证。",
+      401,
+      "UNAUTHORIZED"
+    );
+  }
+
   const document: GamesDocument = {
     version: 1,
     updatedAt: new Date().toISOString(),
@@ -466,7 +523,7 @@ export async function commitGamesDocument(
     res = await fetchImpl(contentsEndpoint(effectiveConfig), {
       method: "PUT",
       headers: {
-        ...buildGitHubHeaders(params.token),
+        ...buildGitHubHeaders(cleanToken),
         "Content-Type": "application/json"
       },
       body: JSON.stringify(body),

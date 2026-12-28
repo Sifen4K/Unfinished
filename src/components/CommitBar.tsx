@@ -42,6 +42,10 @@ export function CommitBar({
   }, [diffs.length]);
 
   useEffect(() => {
+    setConfirmPull(false);
+  }, [conflictMessage]);
+
+  useEffect(() => {
     if (!confirmDiscard) return;
     const timer = window.setTimeout(() => setConfirmDiscard(false), 3500);
     return () => window.clearTimeout(timer);

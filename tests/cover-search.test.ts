@@ -165,4 +165,63 @@ describe("services/coverSearch", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
     expect(mockFetch).not.toHaveBeenCalled();
   });
+
+  it("throws when every cover provider rejects with a network error", async () => {
+    const mockFetch = vi.fn(async () => {
+      throw new TypeError("Network offline");
+    });
+
+    await expect(
+      searchGameCovers("Hades", undefined, mockFetch as unknown as typeof fetch)
+    ).rejects.toThrow("All cover search providers failed");
+  });
+
+  it("aborts slow hanging providers on timeout while returning fast provider results", async () => {
+    const mockFetch = vi.fn(
+      (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith("https://www.cheapshark.com/")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([{ steamAppID: "1145360", external: "Hades" }]),
+              { status: 200 }
+            )
+          );
+        }
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("Timed out", "AbortError"));
+          });
+        });
+      }
+    );
+
+    const results = await searchGameCovers(
+      "Hades",
+      undefined,
+      mockFetch as unknown as typeof fetch,
+      30
+    );
+
+    expect(results).toEqual([
+      {
+        url: steamHeaderUrl("1145360"),
+        label: "Hades",
+        source: "Steam"
+      }
+    ]);
+  });
+
+  it("ignores non-array CheapShark JSON responses gracefully", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ error: "unexpected" }), { status: 200 })
+    );
+
+    const results = await searchGameCovers(
+      "Hades",
+      undefined,
+      mockFetch as unknown as typeof fetch
+    );
+    expect(results).toEqual([]);
+  });
 });
