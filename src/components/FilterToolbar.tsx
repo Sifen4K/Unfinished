@@ -84,11 +84,11 @@ export function FilterToolbar({
         count: playingItems.filter((g) => g.progress === 25).length
       }
     ];
-    if (dlcCount > 0) {
+    if (dlcCount > 0 || subFilter === "dlc") {
       defs.push({ id: "dlc", label: "待补 DLC", count: dlcCount });
     }
     return defs;
-  }, [scopedGames, statusFilter]);
+  }, [scopedGames, statusFilter, subFilter]);
 
   const unstartedSubDefs = useMemo(() => {
     if (statusFilter !== "unstarted") return null;

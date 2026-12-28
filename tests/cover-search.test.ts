@@ -112,4 +112,57 @@ describe("services/coverSearch", () => {
     expect(res).toEqual([]);
     expect(mockFetch).not.toHaveBeenCalled();
   });
+
+  it("ignores invalid steamAppID values and trims valid cover URLs", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("https://www.cheapshark.com/")) {
+        expect(url).toContain("limit=4");
+        return new Response(
+          JSON.stringify([
+            {
+              steamAppID: "../bad",
+              external: "Malformed",
+              thumb: "  https://cdn.example.com/safe.jpg  "
+            },
+            {
+              steamAppID: "0",
+              external: "ZeroId",
+              thumb: "http://insecure.example.com/nope.jpg"
+            }
+          ]),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+
+    const results = await searchGameCovers(
+      "test",
+      undefined,
+      mockFetch as unknown as typeof fetch
+    );
+    expect(results).toEqual([
+      {
+        url: "https://cdn.example.com/safe.jpg",
+        label: "Malformed",
+        source: "CheapShark"
+      }
+    ]);
+  });
+
+  it("throws AbortError immediately when signal is already aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const mockFetch = vi.fn();
+
+    await expect(
+      searchGameCovers(
+        "Zelda",
+        controller.signal,
+        mockFetch as unknown as typeof fetch
+      )
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
 });

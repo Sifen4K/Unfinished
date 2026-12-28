@@ -87,7 +87,7 @@ export function loadSavedRepoConfig(): RepoConfig | null {
       typeof parsed.branch === "string" && parsed.branch.trim()
         ? parsed.branch.trim()
         : DEFAULT_BRANCH;
-    if (!owner && !repo) return null;
+    if (!owner || !repo) return null;
     return { owner, repo, branch };
   } catch {
     return null;
@@ -103,7 +103,7 @@ export function saveRepoConfig(config: RepoConfig): void {
     branch: config.branch.trim() || DEFAULT_BRANCH
   };
   try {
-    if (!clean.owner && !clean.repo) {
+    if (!clean.owner || !clean.repo) {
       store.removeItem(REPO_CONFIG_KEY);
     } else {
       store.setItem(REPO_CONFIG_KEY, JSON.stringify(clean));
@@ -126,7 +126,7 @@ export function clearSavedRepoConfig(): void {
 function getCacheKey(config: RepoConfig): string {
   const owner = config.owner.trim().toLowerCase();
   const repo = config.repo.trim().toLowerCase();
-  const branch = (config.branch.trim() || DEFAULT_BRANCH).toLowerCase();
+  const branch = config.branch.trim() || DEFAULT_BRANCH;
   return `${CACHE_KEY_PREFIX}${owner}/${repo}@${branch}`;
 }
 

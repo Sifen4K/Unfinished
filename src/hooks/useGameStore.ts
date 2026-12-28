@@ -49,13 +49,28 @@ function areGameListsEqual(
   return true;
 }
 
+function isSameRepoIdentity(a: RepoConfig, b: RepoConfig): boolean {
+  return (
+    a.owner.trim().toLowerCase() === b.owner.trim().toLowerCase() &&
+    a.repo.trim().toLowerCase() === b.repo.trim().toLowerCase()
+  );
+}
+
+function isSameRepoConfig(a: RepoConfig, b: RepoConfig): boolean {
+  return (
+    isSameRepoIdentity(a, b) &&
+    (a.branch.trim() || DEFAULT_BRANCH) === (b.branch.trim() || DEFAULT_BRANCH)
+  );
+}
+
 export function useGameStore() {
   const autoDetectedRepo = useMemo(() => detectRepoFromLocation(), []);
+  const initialSavedRepo = useMemo(() => loadSavedRepoConfig(), []);
   const [repoConfig, setRepoConfig] = useState<RepoConfig>(
-    () => loadSavedRepoConfig() ?? autoDetectedRepo
+    () => initialSavedRepo ?? autoDetectedRepo
   );
   const [hasCustomRepo, setHasCustomRepo] = useState<boolean>(() =>
-    Boolean(loadSavedRepoConfig())
+    Boolean(initialSavedRepo)
   );
 
   const [committedGames, setCommittedGames] = useState<GameItem[]>([]);
@@ -92,6 +107,9 @@ export function useGameStore() {
   shaRef.current = sha;
   const committingRef = useRef(committing);
   committingRef.current = committing;
+  const pullingRemoteRef = useRef(pullingRemote);
+  pullingRemoteRef.current = pullingRemote;
+  const syncingVisibilityRef = useRef(false);
   const repoConfigRef = useRef(repoConfig);
   repoConfigRef.current = repoConfig;
   const tokenRef = useRef(token);
@@ -148,13 +166,10 @@ export function useGameStore() {
           });
           if (!active) return;
 
-          setToken(stored.token);
-          setTokenScope(stored.scope);
-          setIsUnlocked(true);
-
-          // If using default fallback branch while repo's actual default_branch differs, sync to default_branch
+          // If using auto-detected default branch while repo's actual default_branch differs,
+          // sync branch & data BEFORE unlocking edit mode so the user never edits against the wrong branch.
           if (
-            !loadSavedRepoConfig()?.branch &&
+            !loadSavedRepoConfig() &&
             verified.defaultBranch &&
             verified.defaultBranch !== initialConfig.branch
           ) {
@@ -169,12 +184,19 @@ export function useGameStore() {
               signal: controller.signal
             });
             if (!active) return;
-            setCommittedGames(structuredClone(refreshed.document.games));
-            setGames(structuredClone(refreshed.document.games));
-            setSha(refreshed.sha);
+            if (diffsRef.current.length === 0) {
+              setCommittedGames(structuredClone(refreshed.document.games));
+              setGames(structuredClone(refreshed.document.games));
+              setSha(refreshed.sha);
+            }
           }
+
+          setToken(stored.token);
+          setTokenScope(stored.scope);
+          setIsUnlocked(true);
         } catch (err) {
           if (!active) return;
+          if (err instanceof DOMException && err.name === "AbortError") return;
           if (
             err instanceof GitHubApiError &&
             (err.code === "UNAUTHORIZED" || err.code === "FORBIDDEN")
@@ -196,15 +218,30 @@ export function useGameStore() {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
-      if (committingRef.current) return;
+      if (
+        committingRef.current ||
+        pullingRemoteRef.current ||
+        syncingVisibilityRef.current
+      ) {
+        return;
+      }
       const cfg = repoConfigRef.current;
       if (!isRepoConfigured(cfg)) return;
 
+      syncingVisibilityRef.current = true;
       void (async () => {
         try {
           const remote = await fetchGamesDocument(cfg, {
-            token: tokenRef.current
+            token: tokenRef.current,
+            allowStaticFallback: false
           });
+          if (
+            committingRef.current ||
+            pullingRemoteRef.current ||
+            !isSameRepoConfig(repoConfigRef.current, cfg)
+          ) {
+            return;
+          }
           if (
             remote.source !== "github-api" &&
             remote.source !== "cache-304"
@@ -224,12 +261,15 @@ export function useGameStore() {
             setCommittedGames(structuredClone(remote.document.games));
             setGames(structuredClone(remote.document.games));
             setSha(remote.sha);
+            setUndoStack([]);
             setConflictMessage(null);
           } else {
             showToast("检测到其他设备有新提交，请留意同步状态", undefined, 4500);
           }
         } catch {
           // Silent ignore on background sync errors
+        } finally {
+          syncingVisibilityRef.current = false;
         }
       })();
     };
@@ -289,6 +329,7 @@ export function useGameStore() {
         setHasCustomRepo(true);
       }
 
+      const previousConfig = repoConfigRef.current;
       setRepoConfig(finalConfig);
       setToken(cleanToken);
       setTokenScope(scope);
@@ -299,15 +340,31 @@ export function useGameStore() {
       try {
         const fetched = await fetchGamesDocument(finalConfig, {
           token: cleanToken,
-          bypassCache: true
+          bypassCache: true,
+          allowStaticFallback: false
         });
         if (diffsRef.current.length === 0) {
           setCommittedGames(structuredClone(fetched.document.games));
           setGames(structuredClone(fetched.document.games));
+          setSha(fetched.sha);
+          setUndoStack([]);
+        } else {
+          const sameBase =
+            isSameRepoConfig(previousConfig, finalConfig) &&
+            areGameListsEqual(
+              fetched.document.games,
+              committedGamesRef.current
+            );
+          if (sameBase) {
+            setSha(fetched.sha);
+          } else {
+            setConflictMessage(
+              "远程数据与本地基准不一致，本地改动已保留，建议先确认或拉取远程最新状态。"
+            );
+          }
         }
-        setSha(fetched.sha);
       } catch {
-        // Keep current loaded state if fetch fails
+        // Keep current loaded state if immediate refresh fails
       }
 
       showToast(`已解锁编辑（${verified.fullName} · ${finalBranch}）`);
@@ -318,38 +375,98 @@ export function useGameStore() {
 
   const saveRepoSettings = useCallback(
     async (inputConfig: RepoConfig) => {
-      const next: RepoConfig = {
-        owner: inputConfig.owner.trim(),
-        repo: inputConfig.repo.trim(),
-        branch: inputConfig.branch.trim() || DEFAULT_BRANCH
-      };
+      const owner = inputConfig.owner.trim();
+      const repo = inputConfig.repo.trim();
+      const branch = inputConfig.branch.trim() || DEFAULT_BRANCH;
+      const previousConfig = repoConfigRef.current;
 
-      if (!next.owner && !next.repo) {
+      if (!owner && !repo) {
+        const hadToken = Boolean(tokenRef.current);
         clearSavedRepoConfig();
         setHasCustomRepo(false);
         setRepoConfig(autoDetectedRepo);
-        showToast("已恢复自动识别仓库配置");
+        setConflictMessage(null);
+
+        const repoChanged = !isSameRepoIdentity(
+          previousConfig,
+          autoDetectedRepo
+        );
+        if (repoChanged && hadToken) {
+          clearStoredToken();
+          setToken(null);
+          setIsUnlocked(false);
+        }
+
+        if (diffsRef.current.length === 0) {
+          const fetched = await fetchGamesDocument(autoDetectedRepo, {
+            token: repoChanged ? null : tokenRef.current,
+            bypassCache: true
+          });
+          setCommittedGames(structuredClone(fetched.document.games));
+          setGames(structuredClone(fetched.document.games));
+          setSha(fetched.sha);
+          setUndoStack([]);
+        }
+
+        showToast(
+          repoChanged && hadToken
+            ? "已恢复自动识别仓库配置，请重新验证新仓库凭证"
+            : "已恢复自动识别仓库配置"
+        );
         return;
       }
+
+      if (!owner || !repo) {
+        throw new GitHubApiError(
+          "请完整填写 GitHub Owner 与 Repo 名称。",
+          0,
+          "INVALID_RESPONSE"
+        );
+      }
+
+      const next: RepoConfig = { owner, repo, branch };
+      const repoChanged = !isSameRepoIdentity(previousConfig, next);
+      const hadToken = Boolean(tokenRef.current);
 
       saveRepoConfig(next);
       setHasCustomRepo(true);
       setRepoConfig(next);
       setConflictMessage(null);
 
+      if (repoChanged && hadToken) {
+        clearStoredToken();
+        setToken(null);
+        setIsUnlocked(false);
+      }
+
       if (diffsRef.current.length > 0) {
         showToast("仓库配置已保存（存在未提交改动，未刷新当前列表）");
         return;
       }
 
-      const fetched = await fetchGamesDocument(next, {
-        token: tokenRef.current,
-        bypassCache: true
-      });
-      setCommittedGames(structuredClone(fetched.document.games));
-      setGames(structuredClone(fetched.document.games));
-      setSha(fetched.sha);
-      showToast(`已切换到 ${next.owner}/${next.repo}（${next.branch}）`);
+      try {
+        const fetched = await fetchGamesDocument(next, {
+          token: repoChanged ? null : tokenRef.current,
+          bypassCache: true,
+          allowStaticFallback: false
+        });
+        setCommittedGames(structuredClone(fetched.document.games));
+        setGames(structuredClone(fetched.document.games));
+        setSha(fetched.sha);
+        setUndoStack([]);
+        showToast(
+          repoChanged && hadToken
+            ? `已切换到 ${next.owner}/${next.repo}（${next.branch}），请重新验证凭证`
+            : `已切换到 ${next.owner}/${next.repo}（${next.branch}）`
+        );
+      } catch (err) {
+        const reason =
+          err instanceof GitHubApiError
+            ? err.message
+            : "拉取远程数据失败，请检查仓库配置与网络。";
+        showToast(`仓库配置已保存，但${reason}`, undefined, 4500);
+        throw err;
+      }
     },
     [autoDetectedRepo, showToast]
   );
@@ -359,6 +476,10 @@ export function useGameStore() {
     setToken(null);
     setIsUnlocked(false);
     setConflictMessage(null);
+    if (diffsRef.current.length > 0) {
+      setGames(structuredClone(committedGamesRef.current));
+    }
+    setUndoStack([]);
     showToast("已锁定并清除本地凭证");
   }, [showToast]);
 
@@ -477,17 +598,46 @@ export function useGameStore() {
       const stack = undoStackRef.current;
       if (stack.length === 0) return;
 
-      const targetIndex = entryId
-        ? stack.findIndex((e) => e.id === entryId)
-        : stack.length - 1;
-      if (targetIndex === -1) return;
+      const currentGames = gamesRef.current;
+      const isApplicable = (entry: UndoEntry): boolean => {
+        if (entry.kind === "delete-game") {
+          return !currentGames.some((g) => g.id === entry.game.id);
+        }
+        const parent = currentGames.find((g) => g.id === entry.gameId);
+        return Boolean(
+          parent && !parent.children.some((c) => c.id === entry.child.id)
+        );
+      };
 
-      const entry = stack[targetIndex];
-      if (!entry) return;
+      let targetEntry: UndoEntry | null = null;
+      const droppedIds = new Set<string>();
 
-      setUndoStack((prev) => prev.filter((e) => e.id !== entry.id));
+      if (entryId) {
+        const candidate = stack.find((e) => e.id === entryId);
+        if (!candidate) return;
+        droppedIds.add(candidate.id);
+        if (isApplicable(candidate)) {
+          targetEntry = candidate;
+        }
+      } else {
+        for (let i = stack.length - 1; i >= 0; i -= 1) {
+          const candidate = stack[i];
+          if (!candidate) continue;
+          droppedIds.add(candidate.id);
+          if (isApplicable(candidate)) {
+            targetEntry = candidate;
+            break;
+          }
+        }
+      }
 
-      if (entry.kind === "delete-game") {
+      if (droppedIds.size > 0) {
+        setUndoStack((prev) => prev.filter((e) => !droppedIds.has(e.id)));
+      }
+      if (!targetEntry) return;
+
+      if (targetEntry.kind === "delete-game") {
+        const entry = targetEntry;
         setGames((prev) => {
           if (prev.some((g) => g.id === entry.game.id)) return prev;
           const next = [...prev];
@@ -499,19 +649,18 @@ export function useGameStore() {
         return;
       }
 
-      if (entry.kind === "delete-child") {
-        setGames((prev) =>
-          prev.map((g) => {
-            if (g.id !== entry.gameId) return g;
-            if (g.children.some((c) => c.id === entry.child.id)) return g;
-            const nextChildren = [...g.children];
-            const insertAt = Math.min(entry.index, nextChildren.length);
-            nextChildren.splice(insertAt, 0, structuredClone(entry.child));
-            return { ...g, children: nextChildren };
-          })
-        );
-        showToast(`已撤回移除「${entry.child.title}」`);
-      }
+      const entry = targetEntry;
+      setGames((prev) =>
+        prev.map((g) => {
+          if (g.id !== entry.gameId) return g;
+          if (g.children.some((c) => c.id === entry.child.id)) return g;
+          const nextChildren = [...g.children];
+          const insertAt = Math.min(entry.index, nextChildren.length);
+          nextChildren.splice(insertAt, 0, structuredClone(entry.child));
+          return { ...g, children: nextChildren };
+        })
+      );
+      showToast(`已撤回移除「${entry.child.title}」`);
     },
     [showToast]
   );
@@ -580,6 +729,13 @@ export function useGameStore() {
   const revertDiff = useCallback(
     (diff: DiffItem) => {
       setGames((prev) => revertSingleDiff(committedGamesRef.current, prev, diff));
+      setUndoStack((prev) =>
+        prev.filter((entry) =>
+          entry.kind === "delete-game"
+            ? entry.game.id !== diff.id
+            : entry.gameId !== diff.id
+        )
+      );
       showToast("已撤回该条改动");
     },
     [showToast]
@@ -605,6 +761,7 @@ export function useGameStore() {
       return { ok: false };
     }
 
+    committingRef.current = true;
     setCommitting(true);
     setConflictMessage(null);
 
@@ -640,17 +797,20 @@ export function useGameStore() {
       showToast(apiErr.message, undefined, 5500);
       return { ok: false, error: apiErr };
     } finally {
+      committingRef.current = false;
       setCommitting(false);
     }
   }, [showToast]);
 
   const pullRemoteLatest = useCallback(async () => {
-    if (pullingRemote) return;
+    if (pullingRemoteRef.current) return;
+    pullingRemoteRef.current = true;
     setPullingRemote(true);
     try {
       const remote = await fetchGamesDocument(repoConfigRef.current, {
         token: tokenRef.current,
-        bypassCache: true
+        bypassCache: true,
+        allowStaticFallback: false
       });
       setCommittedGames(structuredClone(remote.document.games));
       setGames(structuredClone(remote.document.games));
@@ -658,12 +818,17 @@ export function useGameStore() {
       setUndoStack([]);
       setConflictMessage(null);
       showToast("已拉取远程最新数据，可继续编辑");
-    } catch {
-      showToast("拉取远程数据失败，请检查网络连接", undefined, 4000);
+    } catch (err) {
+      const message =
+        err instanceof GitHubApiError
+          ? err.message
+          : "拉取远程数据失败，请检查网络连接";
+      showToast(message, undefined, 4500);
     } finally {
+      pullingRemoteRef.current = false;
       setPullingRemote(false);
     }
-  }, [pullingRemote, showToast]);
+  }, [showToast]);
 
   return {
     repoConfig,

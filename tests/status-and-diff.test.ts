@@ -8,6 +8,7 @@ import {
 import {
   buildSections,
   getCategory,
+  isValidCoverUrl,
   matchesPlatformAndSearch,
   matchesStatusFilter,
   normalizeGamesDocument
@@ -230,6 +231,16 @@ describe("domain/status", () => {
         pathname: "/"
       })
     ).toEqual({ owner: "", repo: "", branch: "main" });
+  });
+
+  it("validates cover URLs strictly (HTTPS only, no embedded credentials)", () => {
+    expect(isValidCoverUrl("https://cdn.example.com/a.jpg")).toBe(true);
+    expect(isValidCoverUrl("  HTTPS://cdn.example.com/a.jpg  ")).toBe(true);
+    expect(isValidCoverUrl("http://cdn.example.com/a.jpg")).toBe(false);
+    expect(isValidCoverUrl("javascript:alert(1)")).toBe(false);
+    expect(isValidCoverUrl("https://user:pass@cdn.example.com/a.jpg")).toBe(
+      false
+    );
   });
 });
 

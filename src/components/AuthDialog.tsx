@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { isRepoConfigured } from "../constants/platforms";
+import { DEFAULT_BRANCH, isRepoConfigured } from "../constants/platforms";
 import { GitHubApiError } from "../services/github";
 import type { RepoConfig, TokenStorageScope } from "../types/game";
 
 interface AuthDialogProps {
   open: boolean;
   isUnlocked: boolean;
+  dirtyCount: number;
   tokenScope: TokenStorageScope;
   repoConfig: RepoConfig;
   autoDetectedRepo: RepoConfig;
   hasCustomRepo: boolean;
   onClose: () => void;
+  onModalOpen: (dialog: HTMLDialogElement) => void;
+  onModalClose: (dialog: HTMLDialogElement) => void;
   onUnlock: (
     token: string,
     scope: TokenStorageScope,
@@ -23,22 +26,32 @@ interface AuthDialogProps {
 export function AuthDialog({
   open,
   isUnlocked,
+  dirtyCount,
   tokenScope,
   repoConfig,
   autoDetectedRepo,
   hasCustomRepo,
   onClose,
+  onModalOpen,
+  onModalClose,
   onUnlock,
   onSaveRepoConfig,
   onLockAndClear
 }: AuthDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const wasOpenRef = useRef(false);
 
   const [tokenInput, setTokenInput] = useState("");
   const [scope, setScope] = useState<TokenStorageScope>(tokenScope);
   const [owner, setOwner] = useState(repoConfig.owner);
   const [repo, setRepo] = useState(repoConfig.repo);
-  const [branch, setBranch] = useState(repoConfig.branch);
+  const [branch, setBranch] = useState(
+    hasCustomRepo ? repoConfig.branch : ""
+  );
+  const [repoDetailsOpen, setRepoDetailsOpen] = useState(
+    () => !isRepoConfigured(repoConfig)
+  );
+  const [confirmLock, setConfirmLock] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [savingRepo, setSavingRepo] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -48,17 +61,42 @@ export function AuthDialog({
     if (!dialog) return;
 
     if (open) {
-      setTokenInput("");
-      setScope(tokenScope);
-      setOwner(repoConfig.owner);
-      setRepo(repoConfig.repo);
-      setBranch(repoConfig.branch);
-      setErrorMsg("");
+      if (!wasOpenRef.current) {
+        setTokenInput("");
+        setScope(tokenScope);
+        setOwner(repoConfig.owner);
+        setRepo(repoConfig.repo);
+        setBranch(hasCustomRepo ? repoConfig.branch : "");
+        setRepoDetailsOpen(!isRepoConfigured(repoConfig));
+        setConfirmLock(false);
+        setErrorMsg("");
+      }
+      wasOpenRef.current = true;
       if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
+      onModalOpen(dialog);
+    } else {
+      wasOpenRef.current = false;
+      if (dialog.open) dialog.close();
+      onModalClose(dialog);
     }
-  }, [open, tokenScope, repoConfig]);
+  }, [
+    open,
+    tokenScope,
+    repoConfig,
+    hasCustomRepo,
+    onModalOpen,
+    onModalClose
+  ]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    return () => {
+      if (dialog) {
+        if (dialog.open) dialog.close();
+        onModalClose(dialog);
+      }
+    };
+  }, [onModalClose]);
 
   const handleUnlockSubmit = async () => {
     setErrorMsg("");
@@ -68,7 +106,8 @@ export function AuthDialog({
       return;
     }
     if (!owner.trim() || !repo.trim()) {
-      setErrorMsg("请展开下方「仓库配置」填写 GitHub Owner 与仓库名称。");
+      setRepoDetailsOpen(true);
+      setErrorMsg("请填写下方「仓库配置」中的 GitHub Owner 与仓库名称。");
       return;
     }
 
@@ -94,6 +133,10 @@ export function AuthDialog({
 
   const handleSaveRepoOnly = async () => {
     setErrorMsg("");
+    if (!owner.trim() || !repo.trim()) {
+      setErrorMsg("请完整填写 GitHub Owner 与仓库名称。");
+      return;
+    }
     setSavingRepo(true);
     try {
       await onSaveRepoConfig({
@@ -101,16 +144,44 @@ export function AuthDialog({
         repo: repo.trim(),
         branch: branch.trim()
       });
+    } catch (err) {
+      if (err instanceof GitHubApiError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg("保存或同步仓库配置失败，请检查网络与仓库信息。");
+      }
     } finally {
       setSavingRepo(false);
     }
   };
 
   const handleResetAutoRepo = async () => {
-    setOwner(autoDetectedRepo.owner);
-    setRepo(autoDetectedRepo.repo);
-    setBranch(autoDetectedRepo.branch);
-    await onSaveRepoConfig({ owner: "", repo: "", branch: "" });
+    setErrorMsg("");
+    setSavingRepo(true);
+    try {
+      setOwner(autoDetectedRepo.owner);
+      setRepo(autoDetectedRepo.repo);
+      setBranch("");
+      await onSaveRepoConfig({ owner: "", repo: "", branch: "" });
+    } catch (err) {
+      if (err instanceof GitHubApiError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg("恢复自动识别失败，请稍后重试。");
+      }
+    } finally {
+      setSavingRepo(false);
+    }
+  };
+
+  const handleLockClick = () => {
+    if (dirtyCount > 0 && !confirmLock) {
+      setConfirmLock(true);
+      return;
+    }
+    setConfirmLock(false);
+    onLockAndClear();
+    onClose();
   };
 
   const repoConfigured = isRepoConfigured(repoConfig);
@@ -194,7 +265,7 @@ export function AuthDialog({
             autoComplete="off"
             onChange={(e) => setTokenInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing && !submitting) {
                 e.preventDefault();
                 void handleUnlockSubmit();
               }
@@ -225,7 +296,11 @@ export function AuthDialog({
           </label>
         </div>
 
-        <details className="repo-details" open={!repoConfigured}>
+        <details
+          className="repo-details"
+          open={repoDetailsOpen}
+          onToggle={(e) => setRepoDetailsOpen(e.currentTarget.open)}
+        >
           <summary className="repo-details-summary">
             仓库配置（GitHub Pages 自动识别，本地或自定义域名可手动填写）
           </summary>
@@ -271,7 +346,7 @@ export function AuthDialog({
                 className="field-input"
                 type="text"
                 value={branch}
-                placeholder="main"
+                placeholder={repoConfig.branch || DEFAULT_BRANCH}
                 autoComplete="off"
                 onChange={(e) => setBranch(e.target.value)}
               />
@@ -281,7 +356,7 @@ export function AuthDialog({
               <button
                 type="button"
                 className="btn-outline"
-                disabled={savingRepo || (!owner.trim() && !repo.trim())}
+                disabled={savingRepo || !owner.trim() || !repo.trim()}
                 onClick={() => void handleSaveRepoOnly()}
               >
                 {savingRepo ? "保存中..." : "仅保存仓库配置"}
@@ -291,6 +366,7 @@ export function AuthDialog({
                 <button
                   type="button"
                   className="btn-ghost"
+                  disabled={savingRepo}
                   onClick={() => void handleResetAutoRepo()}
                 >
                   恢复自动识别
@@ -311,13 +387,14 @@ export function AuthDialog({
             {isUnlocked && (
               <button
                 type="button"
-                className="btn-danger"
-                onClick={() => {
-                  onLockAndClear();
-                  onClose();
-                }}
+                className={
+                  confirmLock ? "btn-danger is-confirming" : "btn-danger"
+                }
+                onClick={handleLockClick}
               >
-                锁定并清除凭证
+                {confirmLock
+                  ? `确认放弃 ${dirtyCount} 处改动并锁定`
+                  : "锁定并清除凭证"}
               </button>
             )}
           </div>

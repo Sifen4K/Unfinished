@@ -54,6 +54,10 @@ export interface CommitGamesResult {
   document: GamesDocument;
 }
 
+function isAbortError(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "AbortError";
+}
+
 function buildGitHubHeaders(token?: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
@@ -107,7 +111,8 @@ export async function verifyRepoAccess(
         signal: options?.signal
       }
     );
-  } catch {
+  } catch (err) {
+    if (isAbortError(err)) throw err;
     throw new GitHubApiError(
       "无法连接 GitHub API，请检查网络连接。",
       0,
@@ -144,13 +149,22 @@ export async function verifyRepoAccess(
     );
   }
 
-  const payload = (await res.json()) as {
+  let payload: {
     default_branch?: string;
     full_name?: string;
     permissions?: {
       push?: boolean;
     };
   };
+  try {
+    payload = (await res.json()) as typeof payload;
+  } catch {
+    throw new GitHubApiError(
+      "GitHub API 返回的数据格式异常。",
+      res.status,
+      "INVALID_RESPONSE"
+    );
+  }
 
   if (payload.permissions?.push !== true) {
     throw new GitHubApiError(
@@ -189,6 +203,7 @@ export async function fetchGamesDocument(
   options?: {
     token?: string | null;
     bypassCache?: boolean;
+    allowStaticFallback?: boolean;
     fetchImpl?: typeof fetch;
     cache?: GamesCacheAdapter;
     signal?: AbortSignal;
@@ -196,16 +211,25 @@ export async function fetchGamesDocument(
 ): Promise<FetchGamesResult> {
   const fetchImpl = options?.fetchImpl ?? fetch;
   const cache = options?.cache ?? defaultGamesCache;
+  const allowStaticFallback = options?.allowStaticFallback ?? true;
 
   // Local dev / unconfigured host: read static file directly without noisy GitHub API 404
   if (!isRepoConfigured(config)) {
+    if (!allowStaticFallback) {
+      throw new GitHubApiError(
+        "尚未配置目标 GitHub 仓库。",
+        0,
+        "INVALID_RESPONSE"
+      );
+    }
     try {
       const document = await fetchStaticGames({
         fetchImpl,
         signal: options?.signal
       });
       return { document, sha: null, etag: null, source: "static-fallback" };
-    } catch {
+    } catch (err) {
+      if (isAbortError(err)) throw err;
       return {
         document: createEmptyGamesDocument(),
         sha: null,
@@ -229,6 +253,7 @@ export async function fetchGamesDocument(
   }
 
   const url = `${contentsEndpoint(effectiveConfig)}?ref=${encodeURIComponent(branch)}`;
+  let apiError: GitHubApiError | null = null;
 
   try {
     const res = await fetchImpl(url, {
@@ -252,7 +277,10 @@ export async function fetchGamesDocument(
         sha?: string;
         encoding?: string;
       };
-      if (typeof payload.content !== "string") {
+      if (
+        typeof payload.content !== "string" ||
+        (payload.encoding && payload.encoding !== "base64")
+      ) {
         throw new GitHubApiError(
           "GitHub API 返回的数据格式异常。",
           res.status,
@@ -282,13 +310,23 @@ export async function fetchGamesDocument(
     }
 
     if (res.status === 404) {
+      cache.clear(effectiveConfig);
+      if (!allowStaticFallback) {
+        return {
+          document: createEmptyGamesDocument(),
+          sha: null,
+          etag: null,
+          source: "empty-fallback"
+        };
+      }
       try {
         const document = await fetchStaticGames({
           fetchImpl,
           signal: options?.signal
         });
         return { document, sha: null, etag: null, source: "static-fallback" };
-      } catch {
+      } catch (err) {
+        if (isAbortError(err)) throw err;
         return {
           document: createEmptyGamesDocument(),
           sha: null,
@@ -297,13 +335,49 @@ export async function fetchGamesDocument(
         };
       }
     }
+
+    if (res.status === 401) {
+      apiError = new GitHubApiError(
+        "Token 无效或已过期（401），请重新验证。",
+        401,
+        "UNAUTHORIZED"
+      );
+    } else if (res.status === 403) {
+      apiError = new GitHubApiError(
+        "GitHub API 访问受限或无权限（403）。",
+        403,
+        "FORBIDDEN"
+      );
+    } else {
+      apiError = new GitHubApiError(
+        `拉取远程数据失败（HTTP ${res.status}）。`,
+        res.status,
+        "UNKNOWN"
+      );
+    }
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (isAbortError(err)) {
       throw err;
     }
+    apiError =
+      err instanceof GitHubApiError
+        ? err
+        : new GitHubApiError(
+            "无法连接 GitHub API，请检查网络连接。",
+            0,
+            "NETWORK"
+          );
   }
 
-  // Fallback to GitHub Pages static file so rate limits / offline issues never white-screen
+  if (!allowStaticFallback) {
+    throw (
+      apiError ??
+      new GitHubApiError("拉取远程数据失败。", 0, "UNKNOWN")
+    );
+  }
+
+  // Fallback to GitHub Pages static file so rate limits / offline issues never white-screen.
+  // Never reuse cached.sha with static fallback content because their documents may diverge.
   try {
     const document = await fetchStaticGames({
       fetchImpl,
@@ -311,11 +385,12 @@ export async function fetchGamesDocument(
     });
     return {
       document,
-      sha: cached?.sha ?? null,
+      sha: null,
       etag: null,
       source: "static-fallback"
     };
-  } catch {
+  } catch (err) {
+    if (isAbortError(err)) throw err;
     if (cached) {
       return {
         document: cached.data,
@@ -397,7 +472,8 @@ export async function commitGamesDocument(
       body: JSON.stringify(body),
       signal: options?.signal
     });
-  } catch {
+  } catch (err) {
+    if (isAbortError(err)) throw err;
     throw new GitHubApiError(
       "网络异常，提交未完成，本地改动已保留。",
       0,
@@ -405,10 +481,12 @@ export async function commitGamesDocument(
     );
   }
 
-  if (res.status === 409) {
+  if (res.status === 409 || (res.status === 422 && !params.sha)) {
     throw new GitHubApiError(
-      "远程数据已被其他设备更新（409 冲突），本地改动已保留，请先拉取远程最新状态。",
-      409,
+      res.status === 409
+        ? "远程数据已被其他设备更新（409 冲突），本地改动已保留，请先拉取远程最新状态。"
+        : "缺少远程文件版本信息（422），本地改动已保留，请先拉取远程最新状态。",
+      res.status,
       "CONFLICT"
     );
   }
@@ -441,11 +519,20 @@ export async function commitGamesDocument(
     );
   }
 
-  const payload = (await res.json()) as {
+  let payload: {
     content?: {
       sha?: string;
     };
   };
+  try {
+    payload = (await res.json()) as typeof payload;
+  } catch {
+    throw new GitHubApiError(
+      "提交已发送但解析响应失败，请刷新确认远程状态。",
+      res.status,
+      "INVALID_RESPONSE"
+    );
+  }
   const nextSha = typeof payload.content?.sha === "string" ? payload.content.sha : null;
 
   // Immediately clear stale ETag and refresh cache with new sha + document

@@ -1,5 +1,5 @@
 import { FINITE_LEVELS } from "../constants/platforms";
-import { stepButtonClass } from "../domain/status";
+import { formatProgressLabel, stepButtonClass } from "../domain/status";
 import type { FiniteProgress, GameProgress } from "../types/game";
 import { InfinityIcon } from "./PlatformIcon";
 
@@ -22,7 +22,11 @@ export function ProgressBar({
     if (progress === "endless") {
       return (
         <div className="card-progress-area">
-          <div className="readonly-bar-wrap">
+          <div
+            className="readonly-bar-wrap"
+            role="img"
+            aria-label={`${title} 进度：${formatProgressLabel(progress)}`}
+          >
             <div className="readonly-endless-bar" />
             <span className="readonly-mini-pct is-endless">∞</span>
           </div>
@@ -35,7 +39,11 @@ export function ProgressBar({
 
     return (
       <div className="card-progress-area">
-        <div className="readonly-bar-wrap">
+        <div
+          className="readonly-bar-wrap"
+          role="img"
+          aria-label={`${title} 进度：${formatProgressLabel(progress)}`}
+        >
           <div className="readonly-segments">
             {[1, 2, 3, 4].map((step) => {
               let cls = "readonly-seg";

@@ -1,8 +1,17 @@
 import { isValidCoverUrl } from "../domain/status";
 import type { CoverCandidate } from "../types/game";
 
+function isValidSteamAppId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d+$/.test(value.trim()) &&
+    Number(value.trim()) > 0
+  );
+}
+
 export function steamHeaderUrl(appId: string | number): string {
-  return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+  const normalized = String(appId).trim();
+  return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${normalized}/header.jpg`;
 }
 
 interface CheapSharkGameItem {
@@ -16,14 +25,14 @@ export async function searchCheapShark(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch
 ): Promise<CoverCandidate[]> {
-  const url = `https://www.cheapshark.com/api/1.0/games?title=${encodeURIComponent(query)}&limit=6`;
+  const url = `https://www.cheapshark.com/api/1.0/games?title=${encodeURIComponent(query)}&limit=4`;
   const res = await fetchImpl(url, { signal });
   if (!res.ok) return [];
 
   const list = (await res.json()) as CheapSharkGameItem[] | null;
   const out: CoverCandidate[] = [];
   for (const item of list ?? []) {
-    if (item.steamAppID) {
+    if (isValidSteamAppId(item.steamAppID)) {
       out.push({
         url: steamHeaderUrl(item.steamAppID),
         label: item.external || query,
@@ -31,7 +40,7 @@ export async function searchCheapShark(
       });
     } else if (isValidCoverUrl(item.thumb)) {
       out.push({
-        url: item.thumb,
+        url: item.thumb.trim(),
         label: item.external || query,
         source: "CheapShark"
       });
@@ -80,7 +89,7 @@ export async function searchWikidataSteam(
     .filter((id): id is string => Boolean(id));
   if (ids.length === 0) return [];
 
-  const entUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join("|")}&props=claims|labels&languages=zh|en&format=json&origin=*`;
+  const entUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join("|")}&props=claims|labels&languages=zh|en&languagefallback=1&format=json&origin=*`;
   const entRes = await fetchImpl(entUrl, { signal });
   if (!entRes.ok) return [];
 
@@ -89,7 +98,7 @@ export async function searchWikidataSteam(
   for (const id of ids) {
     const ent = entJson.entities?.[id];
     const steamAppId = ent?.claims?.P1733?.[0]?.mainsnak?.datavalue?.value;
-    if (steamAppId) {
+    if (isValidSteamAppId(steamAppId)) {
       const label = ent?.labels?.zh?.value || ent?.labels?.en?.value || query;
       out.push({
         url: steamHeaderUrl(steamAppId),
@@ -135,7 +144,7 @@ export async function searchWikipediaCovers(
   for (const page of pages) {
     if (isValidCoverUrl(page.thumbnail?.source)) {
       out.push({
-        url: page.thumbnail.source,
+        url: page.thumbnail.source.trim(),
         label: page.title || query,
         source: lang === "zh" ? "维基" : "Wiki"
       });
@@ -149,6 +158,9 @@ export async function searchGameCovers(
   signal?: AbortSignal,
   fetchImpl: typeof fetch = fetch
 ): Promise<CoverCandidate[]> {
+  if (signal?.aborted) {
+    throw new DOMException("Cover search aborted", "AbortError");
+  }
   const query = rawQuery.trim();
   if (!query) return [];
 

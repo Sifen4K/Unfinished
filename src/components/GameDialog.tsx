@@ -21,6 +21,8 @@ interface GameDialogProps {
   mode: "create" | "edit" | null;
   game: GameItem | null;
   onClose: () => void;
+  onModalOpen: (dialog: HTMLDialogElement) => void;
+  onModalClose: (dialog: HTMLDialogElement) => void;
   onSubmitCreate: (draft: GameItem) => void;
   onUpdateGame: (
     gameId: string,
@@ -54,6 +56,8 @@ export function GameDialog({
   mode,
   game,
   onClose,
+  onModalOpen,
+  onModalClose,
   onSubmitCreate,
   onUpdateGame,
   onSelectProgress,
@@ -70,7 +74,9 @@ export function GameDialog({
   const debounceTimerRef = useRef<number | null>(null);
 
   const isCreate = mode === "create";
+  const sessionKey = mode && game ? `${mode}:${game.id}` : null;
 
+  const [syncedSessionKey, setSyncedSessionKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<GameItem | null>(null);
   const [titleInput, setTitleInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
@@ -86,9 +92,38 @@ export function GameDialog({
   );
   const [previewFailedUrl, setPreviewFailedUrl] = useState<string | null>(null);
 
+  if (sessionKey !== syncedSessionKey) {
+    setSyncedSessionKey(sessionKey);
+    setConfirmDelete(false);
+    setNewChildTitle("");
+    setPreviewFailedUrl(null);
+    setCoverLoading(false);
+    setCoverError("");
+    setCoverCandidates([]);
+    setFailedCandUrls(new Set());
+
+    if (mode === "create" && game) {
+      const cloned = structuredClone(game);
+      setDraft(cloned);
+      setTitleInput(cloned.title);
+      setNoteInput(cloned.note);
+      setCoverUrlInput(cloned.cover ?? "");
+    } else if (mode === "edit" && game) {
+      setDraft(null);
+      setTitleInput(game.title);
+      setNoteInput(game.note);
+      setCoverUrlInput(game.cover ?? "");
+    } else {
+      setDraft(null);
+      setTitleInput("");
+      setNoteInput("");
+      setCoverUrlInput("");
+    }
+  }
+
   const activeGame = isCreate ? draft : game;
 
-  const resetCoverSearch = useCallback(() => {
+  const cancelCoverRequests = useCallback(() => {
     if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -97,49 +132,30 @@ export function GameDialog({
       abortCtrlRef.current.abort();
       abortCtrlRef.current = null;
     }
-    setCoverLoading(false);
-    setCoverError("");
-    setCoverCandidates([]);
-    setFailedCandUrls(new Set());
   }, []);
 
-  // Sync dialog open/close and reset local form inputs whenever modal session opens
+  // Sync native <dialog> Top Layer open/close and portal registration
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (!mode || !game) {
-      resetCoverSearch();
+    cancelCoverRequests();
+
+    if (!sessionKey) {
       if (dialog.open) dialog.close();
+      onModalClose(dialog);
       return;
-    }
-
-    resetCoverSearch();
-    setConfirmDelete(false);
-    setNewChildTitle("");
-    setPreviewFailedUrl(null);
-
-    if (mode === "create") {
-      const cloned = structuredClone(game);
-      setDraft(cloned);
-      setTitleInput(cloned.title);
-      setNoteInput(cloned.note);
-      setCoverUrlInput(cloned.cover ?? "");
-    } else {
-      setDraft(null);
-      setTitleInput(game.title);
-      setNoteInput(game.note);
-      setCoverUrlInput(game.cover ?? "");
     }
 
     if (!dialog.open) {
       dialog.showModal();
     }
+    onModalOpen(dialog);
 
     if (mode === "create") {
       requestAnimationFrame(() => titleInputRef.current?.focus());
     }
-  }, [mode, game?.id, resetCoverSearch]);
+  }, [sessionKey, mode, cancelCoverRequests, onModalOpen, onModalClose]);
 
   // Keep cover URL input synced if cover changes externally (e.g. via CommitBar single-diff revert)
   useEffect(() => {
@@ -148,8 +164,17 @@ export function GameDialog({
     }
   }, [mode, game?.cover]);
 
-  // Abort in-flight cover searches on unmount
-  useEffect(() => resetCoverSearch, [resetCoverSearch]);
+  // Abort in-flight cover searches and clean up modal registration on unmount
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    return () => {
+      cancelCoverRequests();
+      if (dialog) {
+        if (dialog.open) dialog.close();
+        onModalClose(dialog);
+      }
+    };
+  }, [cancelCoverRequests, onModalClose]);
 
   const runCoverSearch = useCallback(async (rawQuery: string) => {
     const query = rawQuery.trim();
@@ -207,12 +232,17 @@ export function GameDialog({
       setDraft((prev) => (prev ? { ...prev, title: value } : prev));
       if (debounceTimerRef.current !== null) {
         window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
       }
       const trimmed = value.trim();
       if (trimmed.length >= 2) {
         debounceTimerRef.current = window.setTimeout(() => {
           void runCoverSearch(trimmed);
         }, 550);
+      } else if (trimmed.length === 0) {
+        cancelCoverRequests();
+        setCoverLoading(false);
+        setCoverError("");
       }
     } else {
       const trimmed = value.trim();
@@ -390,9 +420,17 @@ export function GameDialog({
       titleInputRef.current?.focus();
       return;
     }
+    const pendingCover = coverUrlInput.trim();
+    const resolvedCover = !pendingCover
+      ? null
+      : isValidCoverUrl(pendingCover)
+        ? pendingCover
+        : draft.cover;
+
     onSubmitCreate({
       ...draft,
       title: cleanTitle,
+      cover: resolvedCover,
       note: noteInput.trim()
     });
     onClose();
@@ -459,7 +497,7 @@ export function GameDialog({
             onChange={(e) => handleTitleChange(e.target.value)}
             onBlur={handleTitleBlur}
             onKeyDown={(e) => {
-              if (isCreate && e.key === "Enter") {
+              if (isCreate && e.key === "Enter" && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSubmitDraft();
               }
@@ -559,7 +597,9 @@ export function GameDialog({
           <div className="editor-children-list">
             {activeGame.children.map((child) => (
               <div key={child.id} className="editor-child-row">
-                <span>{child.title}</span>
+                <span className="editor-child-title" title={child.title}>
+                  {child.title}
+                </span>
                 <div className="modal-footer-right">
                   <MiniProgressBar
                     title={child.title}
@@ -586,7 +626,7 @@ export function GameDialog({
                 placeholder="添加 DLC 或附带模式（如：DLC海葬）"
                 onChange={(e) => setNewChildTitle(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     handleAddChild();
                   }
@@ -690,9 +730,13 @@ export function GameDialog({
                 );
               })}
             </div>
+          ) : coverError ? (
+            <span className="cover-status-hint">{coverError}</span>
           ) : (
-            coverError && (
-              <span className="cover-status-hint">{coverError}</span>
+            coverCandidates.length > 0 && (
+              <span className="cover-status-hint">
+                候选封面图加载失败，将使用默认纯色背景
+              </span>
             )
           )}
 
@@ -705,7 +749,7 @@ export function GameDialog({
               onChange={(e) => setCoverUrlInput(e.target.value)}
               onBlur={handleManualCoverCommit}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleManualCoverCommit();
                 }

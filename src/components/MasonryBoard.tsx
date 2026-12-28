@@ -139,6 +139,7 @@ export function MasonryBoard({
                 <button
                   type="button"
                   className="section-toggle"
+                  aria-expanded={sec.collapsible ? !collapsed : undefined}
                   onClick={() => {
                     if (sec.collapsible) onToggleSection(sec.id);
                   }}

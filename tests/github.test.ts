@@ -139,7 +139,93 @@ describe("services/github - fetchGamesDocument", () => {
       cache
     });
     expect(result.source).toBe("static-fallback");
+    expect(result.sha).toBeNull();
     expect(result.document.games).toEqual([SAMPLE_GAME]);
+  });
+
+  it("never pairs static-fallback content with a stale cached sha", async () => {
+    const cache = createMemoryCache();
+    cache.save(TEST_REPO, {
+      etag: 'W/"etag-v1"',
+      sha: "sha-from-cache",
+      data: { version: 1, updatedAt: null, games: [SAMPLE_GAME] },
+      savedAt: 1
+    });
+
+    const staleStaticDoc: GamesDocument = {
+      version: 1,
+      updatedAt: null,
+      games: []
+    };
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith("https://api.github.com/")) {
+        return new Response(null, { status: 403 });
+      }
+      return new Response(JSON.stringify(staleStaticDoc), { status: 200 });
+    });
+
+    const result = await fetchGamesDocument(TEST_REPO, {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+      cache
+    });
+
+    expect(result.source).toBe("static-fallback");
+    expect(result.sha).toBeNull();
+    expect(result.document.games).toEqual([]);
+  });
+
+  it("throws GitHubApiError when allowStaticFallback is false and GitHub API fails", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn(async () => new Response(null, { status: 500 }));
+
+    await expect(
+      fetchGamesDocument(TEST_REPO, {
+        allowStaticFallback: false,
+        bypassCache: true,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        cache
+      })
+    ).rejects.toMatchObject({ status: 500, code: "UNKNOWN" });
+  });
+
+  it("clears stale cache when GitHub Contents API returns 404", async () => {
+    const cache = createMemoryCache();
+    cache.save(TEST_REPO, {
+      etag: 'W/"etag-v1"',
+      sha: "sha-v1",
+      data: { version: 1, updatedAt: null, games: [SAMPLE_GAME] },
+      savedAt: 1
+    });
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).startsWith("https://api.github.com/")) {
+        return new Response(null, { status: 404 });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const result = await fetchGamesDocument(TEST_REPO, {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+      cache
+    });
+    expect(result.source).toBe("empty-fallback");
+    expect(result.sha).toBeNull();
+    expect(cache.load(TEST_REPO)).toBeNull();
+  });
+
+  it("rethrows AbortError without masking it as fallback", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn(async () => {
+      throw new DOMException("Aborted", "AbortError");
+    });
+
+    await expect(
+      fetchGamesDocument(TEST_REPO, {
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        cache
+      })
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it("falls back gracefully on 404 from GitHub Contents API", async () => {
@@ -204,6 +290,30 @@ describe("services/github - verifyRepoAccess", () => {
       status: 403,
       code: "FORBIDDEN"
     });
+  });
+
+  it("maps malformed JSON in verifyRepoAccess to INVALID_RESPONSE", async () => {
+    const mockFetch = vi.fn(
+      async () => new Response("<html>proxy error</html>", { status: 200 })
+    );
+
+    await expect(
+      verifyRepoAccess(TEST_REPO, "github_pat_test", {
+        fetchImpl: mockFetch as unknown as typeof fetch
+      })
+    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("rethrows AbortError in verifyRepoAccess", async () => {
+    const mockFetch = vi.fn(async () => {
+      throw new DOMException("Aborted", "AbortError");
+    });
+
+    await expect(
+      verifyRepoAccess(TEST_REPO, "github_pat_test", {
+        fetchImpl: mockFetch as unknown as typeof fetch
+      })
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it.each([
@@ -299,6 +409,24 @@ describe("services/github - commitGamesDocument", () => {
     expect((caught as GitHubApiError).status).toBe(409);
     expect((caught as GitHubApiError).code).toBe("CONFLICT");
     expect(cache.load(TEST_REPO)?.sha).toBe("sha-1");
+  });
+
+  it("maps PUT HTTP 422 without sha to CONFLICT so user can pull remote latest", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn(async () => new Response(null, { status: 422 }));
+
+    await expect(
+      commitGamesDocument(
+        {
+          config: TEST_REPO,
+          token: "github_pat_ok",
+          games: [SAMPLE_GAME],
+          sha: null,
+          message: "chore(games): 新增 1"
+        },
+        { fetchImpl: mockFetch as unknown as typeof fetch, cache }
+      )
+    ).rejects.toMatchObject({ status: 422, code: "CONFLICT" });
   });
 
   it.each([

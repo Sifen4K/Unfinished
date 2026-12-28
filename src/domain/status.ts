@@ -45,10 +45,15 @@ export function isValidPriority(value: unknown): value is PriorityLevel {
 export function isValidCoverUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
-  if (!trimmed.startsWith("https://")) return false;
+  if (!/^https:\/\//i.test(trimmed)) return false;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" && Boolean(parsed.hostname);
+    return (
+      parsed.protocol === "https:" &&
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password
+    );
   } catch {
     return false;
   }

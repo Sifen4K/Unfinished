@@ -1497,6 +1497,13 @@
     font-size: 12.5px;
   }
 
+  .editor-child-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .editor-child-add {
     display: flex;
     gap: 6px;
@@ -1524,6 +1531,7 @@
   .cover-preview-bar {
     position: relative;
     overflow: hidden;
+    isolation: isolate;
     height: 52px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--line);
@@ -1551,8 +1559,10 @@
     flex-shrink: 0;
   }
 
-  .cover-preview-bar .btn-outline {
+  .cover-preview-bar .btn-outline,
+  .cover-preview-bar .btn-danger {
     background: var(--cover-pill-bg);
+    backdrop-filter: blur(6px);
   }
 
   .cover-candidates {

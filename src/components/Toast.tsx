@@ -1,13 +1,26 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { ToastMessage } from "../types/game";
 
 interface ToastProps {
   toast: ToastMessage | null;
+  portalContainer?: HTMLElement | null;
   onDismiss: () => void;
 }
 
-export function Toast({ toast, onDismiss }: ToastProps) {
+export function Toast({ toast, portalContainer, onDismiss }: ToastProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, toast.durationMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [toast, onDismiss]);
 
   useEffect(() => {
     const node = popoverRef.current;
@@ -40,17 +53,12 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     }
 
     show();
-    const timer = window.setTimeout(() => {
-      hide();
-      onDismiss();
-    }, toast.durationMs);
-
     return () => {
-      window.clearTimeout(timer);
+      hide();
     };
-  }, [toast, onDismiss]);
+  }, [toast, portalContainer]);
 
-  return (
+  const content = (
     <div
       ref={popoverRef}
       popover="manual"
@@ -78,4 +86,6 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       )}
     </div>
   );
+
+  return portalContainer ? createPortal(content, portalContainer) : content;
 }

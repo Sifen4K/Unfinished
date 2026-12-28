@@ -15,6 +15,7 @@ import type {
   GameProgress,
   PcStoreFilterId,
   PlatformPreset,
+  PriorityLevel,
   StatusFilterId,
   SubFilterId
 } from "./types/game";
@@ -45,6 +46,18 @@ function getDefaultProgressForCreate(
   return 0;
 }
 
+function getDefaultPriorityForCreate(
+  statusFilter: StatusFilterId,
+  subFilter: SubFilterId
+): PriorityLevel {
+  if (statusFilter === "unstarted") {
+    if (subFilter === "p1") return 1;
+    if (subFilter === "p2") return 2;
+    if (subFilter === "p3") return 3;
+  }
+  return null;
+}
+
 export function App() {
   const store = useGameStore();
 
@@ -63,8 +76,19 @@ export function App() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [createSeed, setCreateSeed] = useState<GameItem | null>(null);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [activeModalEl, setActiveModalEl] = useState<HTMLDialogElement | null>(
+    null
+  );
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const handleModalOpen = useCallback((dialog: HTMLDialogElement) => {
+    setActiveModalEl(dialog);
+  }, []);
+
+  const handleModalClose = useCallback((dialog: HTMLDialogElement) => {
+    setActiveModalEl((prev) => (prev === dialog ? null : prev));
+  }, []);
 
   const scopedGames = useMemo(
     () =>
@@ -104,7 +128,7 @@ export function App() {
       cover: null,
       platforms: [getDefaultPlatformForCreate(device, pcStore)],
       progress: getDefaultProgressForCreate(statusFilter, subFilter),
-      priority: null,
+      priority: getDefaultPriorityForCreate(statusFilter, subFilter),
       note: "",
       children: []
     });
@@ -134,15 +158,25 @@ export function App() {
   // Global keyboard shortcuts: /, N, Esc, Ctrl/Cmd+Z
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      const typing = tag === "INPUT" || tag === "TEXTAREA";
+      if (e.isComposing) return;
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName;
+      const typing =
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        Boolean(activeEl?.isContentEditable);
 
       if (
         (e.ctrlKey || e.metaKey) &&
         !e.shiftKey &&
+        !e.altKey &&
         e.key.toLowerCase() === "z" &&
         !typing &&
-        store.isUnlocked
+        store.isUnlocked &&
+        !authDialogOpen &&
+        gameDialogMode !== "create"
       ) {
         if (store.undoStack.length > 0) {
           e.preventDefault();
@@ -159,7 +193,7 @@ export function App() {
         return;
       }
 
-      if (typing) return;
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.key === "/") {
         e.preventDefault();
@@ -277,6 +311,8 @@ export function App() {
         mode={gameDialogMode}
         game={editingGame}
         onClose={closeGameDialog}
+        onModalOpen={handleModalOpen}
+        onModalClose={handleModalClose}
         onSubmitCreate={store.addGame}
         onUpdateGame={store.updateGame}
         onSelectProgress={store.setGameProgress}
@@ -291,11 +327,14 @@ export function App() {
       <AuthDialog
         open={authDialogOpen}
         isUnlocked={store.isUnlocked}
+        dirtyCount={store.diffs.length}
         tokenScope={store.tokenScope}
         repoConfig={store.repoConfig}
         autoDetectedRepo={store.autoDetectedRepo}
         hasCustomRepo={store.hasCustomRepo}
         onClose={() => setAuthDialogOpen(false)}
+        onModalOpen={handleModalOpen}
+        onModalClose={handleModalClose}
         onUnlock={store.unlockWithToken}
         onSaveRepoConfig={store.saveRepoSettings}
         onLockAndClear={() => {
@@ -304,7 +343,11 @@ export function App() {
         }}
       />
 
-      <Toast toast={store.toast} onDismiss={store.dismissToast} />
+      <Toast
+        toast={store.toast}
+        portalContainer={activeModalEl}
+        onDismiss={store.dismissToast}
+      />
     </>
   );
 }
