@@ -1,5 +1,1147 @@
 {
   "version": 1,
-  "updatedAt": null,
-  "games": []
+  "updatedAt": "2026-12-28T06:41:58.710Z",
+  "games": [
+    {
+      "id": "18f4e6c4-d1ac-4495-87fb-8f8c0684a09f",
+      "title": "博德之门",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1086940/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8262d986-c8cd-47b3-8b2a-ae3af53777f9",
+      "title": "极速地平线6",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/27abb1584a118d50d0e3950fd48d557c51981db7/header.jpg?t=1797379308",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 50,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ad852be5-1439-42fa-b988-ebe8090974e4",
+      "title": "007:初露锋芒",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3768760/dbe86ebd2edb4c77d113e9e2feefeb90189fabc9/header.jpg?t=1796919836",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ea9e7a26-fee5-4385-a486-ddd734a36580",
+      "title": "空洞骑士丝之歌",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 50,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "fbd7c321-ea51-4d4b-9801-6b5d21abe0f1",
+      "title": "死亡搁浅",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1850570/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "09bb34e3-ebce-4d75-8359-cc9eaee74524",
+      "title": "死亡循环",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1252330/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "f882d411-0927-420e-a1fa-7663025a8673",
+      "title": "机械佣兵VI：境界天火",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1888160/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "5678c2d4-7af4-4be0-984e-9ab31faee78e",
+      "title": "荒野大镖客",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1174180/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d45d9cce-7841-464e-b4d3-69cc07cedea3",
+      "title": "耻辱2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/403640/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "947ca47f-565e-4ee6-9a6a-521ec77a0242",
+      "title": "如龙7",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1235140/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "94ad2d2c-d11b-4c1c-8809-fcbd443f19cb",
+      "title": "如龙8",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2072450/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "1dfc0e4e-e595-4b93-b00c-732189725c63",
+      "title": "天国拯救2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1771300/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "84996e27-1237-415d-9ce0-ed5d9371667b",
+      "title": "时空之轮 Chrono Trigger",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/613830/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "02f122e4-53c4-4436-8aa1-868376148cb1",
+      "title": "尼尔：机械纪元",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/524220/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "cfc4c274-2d25-4942-a9a5-04c353fbc913",
+      "title": "神界：原罪2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/435150/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "7285b598-b6dc-49c8-9dde-d2057cf1ae79",
+      "title": "Doom",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/379720/header.jpg?t=1750784856",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "02268562-c3ce-4de7-8d8f-e63d98fbd37a",
+      "title": "Gear5",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1097840/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "5d39389e-189b-4531-98bc-a689bbfdd454",
+      "title": "戴森球计划",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1366540/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ffd08c90-2c49-4905-83b2-207115c36ca9",
+      "title": "生化奇兵：无限",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/8870/36dbc55fbe3fc8d23f2b41d367ef8f7472495cff/header.jpg?t=1797276202",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "5d503304-20b4-41c4-9adc-f4625b01447d",
+          "title": "DLC海葬",
+          "progress": 0
+        }
+      ]
+    },
+    {
+      "id": "a1adddc3-48fe-4313-aff0-83bc5a04cfe1",
+      "title": "半条命：Alyx",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/546560/header.jpg?t=1790202165",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "36837546-18c4-4a64-8858-b90bb9983525",
+      "title": "师傅",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2138710/header.jpg",
+      "platforms": [
+        "PC · Epic"
+      ],
+      "progress": 0,
+      "priority": 1,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8cc28764-76ed-448f-a353-280ec04f763e",
+      "title": "Ghostwire: Tokyo",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1475810/header.jpg",
+      "platforms": [
+        "PC · Epic"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "5ea134b5-ac8d-4844-bf4f-f499b4027de0",
+      "title": "刺客信条：奥德赛",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/812140/header.jpg",
+      "platforms": [
+        "PC · UbiSoft"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d1e962e1-d782-42a2-9434-693a0f5bbfc0",
+      "title": "刺客信条：大革命",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/289650/header.jpg",
+      "platforms": [
+        "PC · UbiSoft"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "2d916306-6118-4e02-99ae-41f654f97184",
+      "title": "GTA VI",
+      "cover": "https://www.rockstargames.com/VI/_next/static/media/meta.0t8ty~nlmxq2s.jpg?F4FJbw2R5zU8m64tFK9Tz",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "2547fa60-69f6-43e0-9c53-e7011f6092a7",
+      "title": "幻想生活i 转圈圈的龙和偷取时间的少女",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2993780/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 75,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "bf59553e-df94-4b2f-b980-61342d1f1e7e",
+      "title": "Hades",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145360/header.jpg?t=1758127023",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 75,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "b7f0df9c-cfc4-45cb-b576-5c43fce1d79e",
+      "title": "空洞骑士",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 50,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d02965e2-f8f5-4e14-9866-aed27c89ea2e",
+      "title": "幽灵诡计",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1967430/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "61397f56-b876-42f3-98af-d9a78d364109",
+      "title": "血污：夜之仪式",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/692850/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": 1,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "c8ae07e4-92bb-438f-a038-122ae7442868",
+      "title": "Ori 2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1057090/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": 1,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "3fc08b7c-7327-4f52-baf5-6e320daec4e9",
+      "title": "ACE COMBAT 7",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/502500/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "1c574c8d-13e6-425a-a487-bbb741e62600",
+      "title": "Outer Wilds",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/753640/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "df75ee27-1cac-449b-8a78-1e09916ce066",
+      "title": "Raging Loop",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/648100/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "08f58ee9-4313-4cd3-a31e-a5552e988471",
+      "title": "巫师3",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/292030/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "3d7bd656-2e6f-4d08-a2b3-3fd1e12bfcc7",
+      "title": "辐射4",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/377160/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "5c219d2c-cae7-4a38-b59e-3e0ec57371f4",
+      "title": "死亡细胞",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "425a0b2e-9027-4619-89c0-8e48347806ac",
+      "title": "马里奥疯兔",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_MarioAndRabbidsKingdomBattle_EU_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 75,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "a059885b-16e4-48c7-9ff8-9d484652e42f",
+      "title": "塞尔达：时之笛",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_7/SI_N64_LegendOfZeldaOcarinaOfTime_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "39d69fa8-f463-4d66-9dda-f70876246bad",
+      "title": "王国之泪",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/2x1_NSwitch_TloZTearsOfTheKingdom_Gamepage_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 75,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "fc9349e9-2e40-4780-ab9f-02337b0fce97",
+          "title": "战斗机甲",
+          "progress": 0
+        }
+      ]
+    },
+    {
+      "id": "a145681d-be3a-4ec4-bac8-c7091877677a",
+      "title": "马里奥疯兔2",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_MarioAndRabbidsSparksOfHope_enGB_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "79e714aa-5cea-4989-9f13-48659339b755",
+      "title": "密特罗德：生存恐惧",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_MetroidDread_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": 1,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "96de7ed0-7c43-4f6b-805f-88877f9e6dc3",
+      "title": "Mario Odyssey",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_SuperMarioOdyssey_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": 2,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "b7fdc6c7-2025-4eac-af86-5bd8ca5ef4c9",
+      "title": "十三机兵防卫圈",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_13SentinelsAegisRim_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "59e3969e-ca33-488f-a136-da24378684dd",
+      "title": "星露谷物语",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/header.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": 2,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "13af1696-2b3a-4501-9e30-5ce09ed1aa73",
+      "title": "弹丸论破",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413410/header.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": 3,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "9d6378d2-d689-4420-8fb7-73646dff49f5",
+      "title": "光之子",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/256290/header.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 0,
+      "priority": 3,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "3c09c38b-6769-40e8-bb32-dca0108827c3",
+      "title": "空之轨迹1st",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3375780/header.jpg?t=1796669483",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "689f8dab-024b-4b5e-a501-23fa8c763d06",
+      "title": "生化危机 9 安魂曲",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/ce5437442768e38eb575f205ab9397d0264017b0/header.jpg?t=1798076642",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "a68745ea-152e-4f05-963c-505dc9a2acfd",
+      "title": "剑星",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3489700/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "b6a2eed2-9d6b-473f-a6b5-dbf445a2f696",
+      "title": "奇异人生",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/319630/header.jpg?t=1772725755",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d34dd619-fc8b-47a9-9fa1-563d0e93cd53",
+      "title": "双影奇境",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2001120/header.jpg",
+      "platforms": [
+        "PC · Steam",
+        "SteamDeck"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8c84d78a-6e81-483d-903e-50a847a7419a",
+      "title": "赛博朋克2077",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1091500/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "9e8c7d36-447e-4b9d-9bb0-e25d402c19e8",
+      "title": "地铁归来",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/412020/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "04604d21-dd08-404e-a466-df2aecb43bcd",
+          "title": "DLC两个上校",
+          "progress": 100
+        }
+      ]
+    },
+    {
+      "id": "fa5293ce-989a-41e3-a7b6-11532058c246",
+      "title": "生化危机2 & 3重置",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/883710/header.jpg?t=1779433152",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "bcb66dee-b468-40d1-86fa-d15adb44615d",
+      "title": "黑神话：悟空",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2358720/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "6405928d-0d39-4cb5-b9a6-848012999635",
+      "title": "战锤40K：星际战士2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2183900/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "8dca0342-1496-4c0c-a078-247f10e791b6",
+          "title": "战役",
+          "progress": 100
+        }
+      ]
+    },
+    {
+      "id": "6d1a9385-e46e-46a4-a542-ac7033a60c31",
+      "title": "碧蓝幻想: Relink",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/881020/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "58393c6b-669a-46ce-9141-014163313179",
+          "title": "DLC",
+          "progress": 25
+        }
+      ]
+    },
+    {
+      "id": "2dacf6e2-5b12-496f-82c4-8335da75621b",
+      "title": "MHR:Sunbreak",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1880360/header.jpg?t=1792548547",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "2b6a171e-ecb1-484d-ba3d-1e6345e59552",
+      "title": "怪物猎人：荒野",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2246340/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d7fd22d7-073a-4e71-a93b-eae953ad9cdd",
+      "title": "无法成眠的伊达键 - From AI：梦境档案",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2752180/header.jpg?t=1753426817",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d47bcdef-b76c-4a7f-ab17-f36a749acec3",
+      "title": "COD: Black Ops 6",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4384550/836828b783fc1208664d6c3f9fe88e9abf060813/header.jpg?t=1783699904",
+      "platforms": [
+        "PC · Xbox"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ecb40482-e84c-49b4-9459-4b5becc69d43",
+      "title": "Hifi-Rush",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1817230/header.jpg",
+      "platforms": [
+        "PC · Xbox"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8b42842f-759d-4b76-869b-bd386230ad45",
+      "title": "夺宝奇兵：古老之圈",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2677660/header.jpg",
+      "platforms": [
+        "PC · Xbox"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "92c12ffc-49df-4ff2-a168-3f9236b00ca6",
+      "title": "好邻居2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2651280/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "cf5f4101-63eb-4c0b-a8c0-41f6c9189ca9",
+      "title": "李三光4",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2050650/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "20f25d9a-aa04-40a7-a776-325391723dde",
+      "title": "死亡空间",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1693980/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "5da798e6-4a41-48f6-8b89-ae25ab618acb",
+      "title": "艾尔登法环",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg?t=1790290043",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "f94a1e0f-2be7-4a7d-806e-d1ff21291eaf",
+          "title": "黄金树幽影",
+          "progress": 100
+        }
+      ]
+    },
+    {
+      "id": "5bd1c748-ea96-4b07-9257-cdaa18a2247a",
+      "title": "战神5",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2322010/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8ccb8747-f6f0-465f-a7de-c9820a29055b",
+      "title": "The last of us 2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2531310/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "cf764d38-db8a-4f4d-8797-f6a9d191bc1c",
+      "title": "卧龙",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1448440/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ff5544d8-ef56-4ac8-8d5f-8c977e761640",
+      "title": "地平线2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2420110/header.jpg",
+      "platforms": [
+        "PlayStation"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "9e1ad934-df29-458e-a51c-355ccd744a76",
+      "title": "Little Nightmare",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/424840/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "65cc9d2b-74cb-41a3-8f28-40d43e717617",
+      "title": "Fate: StayNight",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2396980/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "8d03e0a1-97ac-4896-af76-ed8da248b161",
+      "title": "林克传说：智慧的再现",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/2x1_NSwitch_TheLegendofZeldaEchoesOfWisdom_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "4cd45ffd-26b9-408e-9565-367b4a9d480c",
+      "title": "Celeste",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "f8390c74-2a1d-4834-9e94-fd8cd155e768",
+      "title": "塞尔达：荒野之息",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/wiiu_14/SI_WiiU_TheLegendOfZeldaBreathOfTheWild_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "7ca0ac83-a98a-4757-b5a8-ad29246ef98f",
+          "title": "摩托车",
+          "progress": 100
+        }
+      ]
+    },
+    {
+      "id": "9b3dc6af-1721-49b0-9bbe-acc1caea7071",
+      "title": "咚奇刚蕉力全开",
+      "cover": "https://www.nintendo.com/eu/media/images/assets/nintendo_switch_2_games/donkey_kong_bananza/1x1_NSwitch2_DonkeyKongBananza_Launch_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "a6f41a6d-1a62-4045-a939-9a3736bfb237",
+      "title": "密特罗德：究极4",
+      "cover": "https://www.nintendo.com/eu/media/images/assets/nintendo_switch_2_games/metroid_prime_4_nintendo_switch_2_edition/2x1_NSwitch_MetroidPrime4Beyond_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "db40de1d-e3dc-4ea1-989a-22eaae03876c",
+      "title": "极限逃脱：善人之死",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_3ds_25/SI_3DS_VirtuesLastReward_image500w.jpg",
+      "platforms": [
+        "new 3DS"
+      ],
+      "progress": 100,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "808eb78d-1d64-4394-a744-07e5e2bac9d4",
+      "title": "猎杀对决",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/594650/d5d1e845fe58a0cd8f9add1b8a8063c8bf38f176/header_alt_assets_31.jpg?t=1797515530",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "bdddf30f-da13-418b-b36a-6d22c6ad8286",
+      "title": "极限竞速：地平线5",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1551360/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "2ec1b29d-d3db-4c77-80cd-f51c1368ef28",
+      "title": "无人深空",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/275850/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "28df5e8e-78da-4945-8d15-fe66ff9256d9",
+      "title": "缺氧",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/457140/header.jpg",
+      "platforms": [
+        "PC · Steam"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "d2441042-740c-4852-ad12-cdf686ee0e2d",
+      "title": "流放之路2",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2694490/header.jpg",
+      "platforms": [
+        "PC · ThirdParty"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "f3e06e6f-e17d-44f3-86db-6c180f41d1d5",
+      "title": "泰拉瑞亚",
+      "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg?t=1792530636",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "32060508-1fe2-4851-8165-42f6eff6abdd",
+      "title": "苍翼：混沌效应",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2273430/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "ca5d8011-a580-42fa-9387-0d34ffd86ad8",
+      "title": "Noita",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/881100/header.jpg",
+      "platforms": [
+        "SteamDeck"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "e6a7ec55-c425-42b8-b272-8395a4759048",
+      "title": "Splatoon 3",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/2x1_nswitch_splatoon3/2x1_NSwitch_Splatoon3_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": [
+        {
+          "id": "284481fc-876b-4a19-8094-aa16ca8d3d68",
+          "title": "英雄模式",
+          "progress": 50
+        }
+      ]
+    },
+    {
+      "id": "2f431d06-0a47-4c86-96ea-ad58eaea7c7a",
+      "title": "马里奥赛车世界",
+      "cover": "https://www.nintendo.com/eu/media/images/assets/nintendo_switch_2_games/mariokartworld/2x1_NSwitch2_MarioKartWorld_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    },
+    {
+      "id": "f8159fcf-5501-412d-a8e3-1f2c51990407",
+      "title": "任天堂明星大乱斗",
+      "cover": "https://www.nintendo.com/eu/media/images/10_share_images/games_15/nintendo_switch_4/H2x1_NSwitch_SuperSmashBrosUltimate_02_image500w.jpg",
+      "platforms": [
+        "Switch"
+      ],
+      "progress": "endless",
+      "priority": null,
+      "note": "",
+      "children": []
+    }
+  ]
 }
