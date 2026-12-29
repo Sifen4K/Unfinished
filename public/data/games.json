@@ -1,7 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T04:46:28.885Z",
+  "updatedAt": "2026-12-29T05:02:04.586Z",
   "games": [
+    {
+      "id": "d2243a35-d817-4484-b3f3-cd95221444cb",
+      "title": "空の軌跡 the 2nd",
+      "cover": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4225980/7e2f29dcf817ea28698ed1e27f4b86c98ebf1aa3/header_schinese.jpg?t=1790979567",
+      "platforms": [
+        "PC · Steam",
+        "SteamDeck"
+      ],
+      "progress": 25,
+      "priority": null,
+      "note": "",
+      "children": []
+    },
     {
       "id": "18f4e6c4-d1ac-4495-87fb-8f8c0684a09f",
       "title": "博德之门",
