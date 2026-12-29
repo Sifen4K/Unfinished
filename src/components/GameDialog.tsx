@@ -36,6 +36,7 @@ interface GameDialogProps {
     progress: FiniteProgress
   ) => void;
   onAddChild: (gameId: string, title: string) => void;
+  onRenameChild: (gameId: string, childId: string, title: string) => void;
   onDeleteChildWithUndo: (gameId: string, childId: string) => void;
   onDeleteGameWithUndo: (gameId: string) => void;
   onShowToast: (
@@ -64,6 +65,7 @@ export function GameDialog({
   onToggleEndless,
   onSelectChildProgress,
   onAddChild,
+  onRenameChild,
   onDeleteChildWithUndo,
   onDeleteGameWithUndo,
   onShowToast
@@ -72,7 +74,6 @@ export function GameDialog({
   const titleInputRef = useRef<HTMLInputElement>(null);
   const abortCtrlRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
-  const backdropPointerDownRef = useRef(false);
 
   const isCreate = mode === "create";
   const sessionKey = mode && game ? `${mode}:${game.id}` : null;
@@ -83,6 +84,9 @@ export function GameDialog({
   const [noteInput, setNoteInput] = useState("");
   const [coverUrlInput, setCoverUrlInput] = useState("");
   const [newChildTitle, setNewChildTitle] = useState("");
+  const [childTitleInputs, setChildTitleInputs] = useState<
+    Record<string, string>
+  >({});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [coverLoading, setCoverLoading] = useState(false);
@@ -109,16 +113,23 @@ export function GameDialog({
       setTitleInput(cloned.title);
       setNoteInput(cloned.note);
       setCoverUrlInput(cloned.cover ?? "");
+      setChildTitleInputs(
+        Object.fromEntries(cloned.children.map((c) => [c.id, c.title]))
+      );
     } else if (mode === "edit" && game) {
       setDraft(null);
       setTitleInput(game.title);
       setNoteInput(game.note);
       setCoverUrlInput(game.cover ?? "");
+      setChildTitleInputs(
+        Object.fromEntries(game.children.map((c) => [c.id, c.title]))
+      );
     } else {
       setDraft(null);
       setTitleInput("");
       setNoteInput("");
       setCoverUrlInput("");
+      setChildTitleInputs({});
     }
   }
 
@@ -176,6 +187,27 @@ export function GameDialog({
       setNoteInput((prev) => (prev.trim() === game.note ? prev : game.note));
     }
   }, [mode, game?.note]);
+
+  useEffect(() => {
+    if (!activeGame) return;
+    setChildTitleInputs((prev) => {
+      const next: Record<string, string> = {};
+      let changed = Object.keys(prev).length !== activeGame.children.length;
+      for (const child of activeGame.children) {
+        const existing = prev[child.id];
+        if (existing === undefined) {
+          next[child.id] = child.title;
+          changed = true;
+        } else if (existing.trim() === child.title) {
+          next[child.id] = existing;
+        } else {
+          next[child.id] = child.title;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [activeGame?.children]);
 
   useEffect(() => {
     if (!confirmDelete) return;
@@ -337,21 +369,52 @@ export function GameDialog({
     const trimmed = newChildTitle.trim();
     if (!trimmed) return;
     if (isCreate) {
+      const id = crypto.randomUUID();
       setDraft((prev) =>
         prev
           ? {
               ...prev,
               children: [
                 ...prev.children,
-                { id: crypto.randomUUID(), title: trimmed, progress: 0 }
+                { id, title: trimmed, progress: 0 }
               ]
             }
           : prev
       );
+      setChildTitleInputs((prev) => ({ ...prev, [id]: trimmed }));
     } else {
       onAddChild(activeGame.id, trimmed);
     }
     setNewChildTitle("");
+  };
+
+  const handleChildTitleChange = (childId: string, value: string) => {
+    setChildTitleInputs((prev) => ({ ...prev, [childId]: value }));
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (isCreate) {
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              children: prev.children.map((c) =>
+                c.id === childId ? { ...c, title: trimmed } : c
+              )
+            }
+          : prev
+      );
+    } else {
+      onRenameChild(activeGame.id, childId, trimmed);
+    }
+  };
+
+  const handleChildTitleBlur = (childId: string, fallbackTitle: string) => {
+    const currentVal = childTitleInputs[childId] ?? fallbackTitle;
+    const trimmed = currentVal.trim();
+    setChildTitleInputs((prev) => ({
+      ...prev,
+      [childId]: trimmed || fallbackTitle
+    }));
   };
 
   const handleChildProgress = (childId: string, next: FiniteProgress) => {
@@ -490,17 +553,6 @@ export function GameDialog({
         e.preventDefault();
         onClose();
       }}
-      onPointerDown={(e) => {
-        backdropPointerDownRef.current = e.target === dialogRef.current;
-      }}
-      onClick={(e) => {
-        const shouldClose =
-          backdropPointerDownRef.current && e.target === dialogRef.current;
-        backdropPointerDownRef.current = false;
-        if (shouldClose) {
-          onClose();
-        }
-      }}
     >
       <div className="modal-surface">
         <div className="modal-header">
@@ -631,9 +683,33 @@ export function GameDialog({
           <div className="editor-children-list">
             {activeGame.children.map((child) => (
               <div key={child.id} className="editor-child-row">
-                <span className="editor-child-title" title={child.title}>
-                  {child.title}
-                </span>
+                <input
+                  type="text"
+                  className="editor-child-title-input"
+                  value={childTitleInputs[child.id] ?? child.title}
+                  aria-label={`子项名称：${child.title}`}
+                  title="点击可修改子项 / DLC 名称"
+                  placeholder="子项名称"
+                  onChange={(e) =>
+                    handleChildTitleChange(child.id, e.target.value)
+                  }
+                  onBlur={() => handleChildTitleBlur(child.id, child.title)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                    } else if (e.key === "Escape") {
+                      e.stopPropagation();
+                      if (e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      setChildTitleInputs((prev) => ({
+                        ...prev,
+                        [child.id]: child.title
+                      }));
+                      e.currentTarget.blur();
+                    }
+                  }}
+                />
                 <div className="modal-footer-right">
                   <MiniProgressBar
                     title={child.title}

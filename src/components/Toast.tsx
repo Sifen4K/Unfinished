@@ -5,10 +5,16 @@ import type { ToastMessage } from "../types/game";
 interface ToastProps {
   toast: ToastMessage | null;
   portalContainer?: HTMLElement | null;
+  inline?: boolean;
   onDismiss: () => void;
 }
 
-export function Toast({ toast, portalContainer, onDismiss }: ToastProps) {
+export function Toast({
+  toast,
+  portalContainer,
+  inline = false,
+  onDismiss
+}: ToastProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,6 +29,7 @@ export function Toast({ toast, portalContainer, onDismiss }: ToastProps) {
   }, [toast, onDismiss]);
 
   useEffect(() => {
+    if (inline) return;
     const node = popoverRef.current;
     if (!node) return;
 
@@ -56,34 +63,63 @@ export function Toast({ toast, portalContainer, onDismiss }: ToastProps) {
     return () => {
       hide();
     };
-  }, [toast, portalContainer]);
+  }, [toast, portalContainer, inline]);
+
+  const toneClass =
+    toast?.tone === "success"
+      ? " is-success"
+      : toast?.tone === "error"
+        ? " is-error"
+        : "";
+
+  const innerContent = toast && (
+    <>
+      {toast.tone === "success" && (
+        <span className="toast-dot is-success" aria-hidden="true" />
+      )}
+      {toast.tone === "error" && (
+        <span className="toast-dot is-error" aria-hidden="true" />
+      )}
+      <span className="toast-message">{toast.message}</span>
+      {toast.onUndo && (
+        <button
+          type="button"
+          className="toast-undo"
+          onClick={() => {
+            const undo = toast.onUndo;
+            onDismiss();
+            undo?.();
+          }}
+        >
+          {toast.undoLabel ?? "撤回"}
+        </button>
+      )}
+    </>
+  );
+
+  if (inline) {
+    if (!toast) return null;
+    return (
+      <div
+        key={toast.id}
+        className={`toast toast-inline${toneClass}`}
+        role="status"
+        aria-live="polite"
+      >
+        {innerContent}
+      </div>
+    );
+  }
 
   const content = (
     <div
       ref={popoverRef}
       popover="manual"
-      className="toast"
+      className={`toast toast-popover${toneClass}`}
       role="status"
       aria-live="polite"
     >
-      {toast && (
-        <>
-          <span>{toast.message}</span>
-          {toast.onUndo && (
-            <button
-              type="button"
-              className="toast-undo"
-              onClick={() => {
-                const undo = toast.onUndo;
-                onDismiss();
-                undo?.();
-              }}
-            >
-              撤回
-            </button>
-          )}
-        </>
-      )}
+      {innerContent}
     </div>
   );
 

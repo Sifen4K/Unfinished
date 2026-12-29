@@ -6,9 +6,15 @@ import {
 } from "../constants/platforms";
 import {
   createEmptyGamesDocument,
-  normalizeGamesDocument
+  normalizeGamesDocument,
+  normalizeManualColumns
 } from "../domain/status";
-import type { GameItem, GamesDocument, RepoConfig } from "../types/game";
+import type {
+  GameItem,
+  GamesDocument,
+  ManualColumnsRecord,
+  RepoConfig
+} from "../types/game";
 import { decodeUtf8Base64, encodeUtf8Base64 } from "./base64";
 import { defaultGamesCache, type GamesCacheAdapter } from "./storage";
 
@@ -461,6 +467,7 @@ export async function commitGamesDocument(
     config: RepoConfig;
     token: string;
     games: readonly GameItem[];
+    columns?: ManualColumnsRecord;
     sha: string | null;
     message: string;
   },
@@ -496,11 +503,20 @@ export async function commitGamesDocument(
     );
   }
 
-  const document: GamesDocument = {
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    games: params.games.map((g) => structuredClone(g))
-  };
+  const cleanColumns = normalizeManualColumns(params.columns, params.games);
+  const hasColumns = Object.keys(cleanColumns).length > 0;
+  const document: GamesDocument = hasColumns
+    ? {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        columns: cleanColumns,
+        games: params.games.map((g) => structuredClone(g))
+      }
+    : {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        games: params.games.map((g) => structuredClone(g))
+      };
 
   const jsonText = `${JSON.stringify(document, null, 2)}\n`;
   const body: {

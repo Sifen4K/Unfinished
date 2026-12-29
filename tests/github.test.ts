@@ -422,6 +422,41 @@ describe("services/github - commitGamesDocument", () => {
     expect(updatedCache?.data.games).toEqual([SAMPLE_GAME]);
   });
 
+  it("persists manual columns in committed JSON only when non-empty", async () => {
+    const cache = createMemoryCache();
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ content: { sha: "sha-manual" } }), {
+          status: 200
+        })
+    );
+
+    const res = await commitGamesDocument(
+      {
+        config: TEST_REPO,
+        token: "github_pat_ok",
+        games: [SAMPLE_GAME],
+        columns: { playing: [[], [SAMPLE_GAME.id], [], []] },
+        sha: "sha-old",
+        message: "chore(games): 调整排序"
+      },
+      { fetchImpl: mockFetch as unknown as typeof fetch, cache }
+    );
+
+    expect(res.document.columns?.playing).toEqual([
+      [],
+      [SAMPLE_GAME.id],
+      [],
+      []
+    ]);
+    expect(cache.load(TEST_REPO)?.data.columns?.playing).toEqual([
+      [],
+      [SAMPLE_GAME.id],
+      [],
+      []
+    ]);
+  });
+
   it("throws 409 CONFLICT without clearing cached state", async () => {
     const cache = createMemoryCache();
     cache.save(TEST_REPO, {

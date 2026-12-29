@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { DiffItem } from "../types/game";
+import type { DiffItem, DiffType } from "../types/game";
+import { ChevronIcon } from "./PlatformIcon";
 
 interface CommitBarProps {
   isUnlocked: boolean;
@@ -8,10 +9,18 @@ interface CommitBarProps {
   pullingRemote: boolean;
   conflictMessage: string | null;
   onRevertDiff: (diff: DiffItem) => void;
+  onLocateDiff?: (diff: DiffItem) => void;
   onDiscardAll: () => void;
   onCommit: () => void;
   onPullRemote: () => void;
 }
+
+const DIFF_BADGE_LABELS: Record<DiffType, string> = {
+  add: "新增",
+  mod: "修改",
+  del: "删除",
+  order: "排序"
+};
 
 export function CommitBar({
   isUnlocked,
@@ -20,6 +29,7 @@ export function CommitBar({
   pullingRemote,
   conflictMessage,
   onRevertDiff,
+  onLocateDiff,
   onDiscardAll,
   onCommit,
   onPullRemote
@@ -57,6 +67,8 @@ export function CommitBar({
     return () => window.clearTimeout(timer);
   }, [confirmPull]);
 
+  if (!visible) return null;
+
   const handleDiscardClick = () => {
     if (!confirmDiscard) {
       setConfirmDiscard(true);
@@ -76,88 +88,119 @@ export function CommitBar({
   };
 
   return (
-    <div className="commit-bar-wrap">
-      <div
-        className={visible ? "commit-bar is-visible" : "commit-bar"}
-        role="region"
-        aria-label="手动提交栏"
-        aria-hidden={!visible}
-        inert={!visible}
-      >
-        <div className="commit-bar-main">
-          <div className="commit-summary">
-            <span className="status-dot is-dirty" />
-            <span>{diffs.length} 处未提交改动</span>
-            <button
-              type="button"
-              className="commit-diff-btn"
-              aria-expanded={diffOpen}
-              onClick={() => setDiffOpen((prev) => !prev)}
-            >
-              {diffOpen ? "收起变更" : "查看变更"}
-            </button>
-          </div>
+    <div
+      className="commit-bar is-visible"
+      role="region"
+      aria-label="手动提交栏"
+    >
+      <div className="commit-bar-main">
+        <button
+          type="button"
+          className="commit-summary-btn"
+          aria-expanded={diffOpen}
+          onClick={() => setDiffOpen((prev) => !prev)}
+        >
+          <span className="status-dot is-dirty" />
+          <span className="commit-summary-count">
+            {diffs.length} 处未提交改动
+          </span>
+          <span className="commit-diff-toggle">
+            <span>{diffOpen ? "收起" : "查看变更"}</span>
+            <ChevronIcon collapsed={!diffOpen} />
+          </span>
+        </button>
 
-          <div className="commit-actions">
-            <button
-              type="button"
-              className={
-                confirmDiscard ? "btn-danger is-confirming" : "btn-ghost"
-              }
-              disabled={committing || pullingRemote}
-              onClick={handleDiscardClick}
-            >
-              {confirmDiscard ? "确认放弃" : "放弃"}
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={committing || pullingRemote}
-              onClick={onCommit}
-            >
-              {committing ? "提交中..." : "提交到 GitHub"}
-            </button>
-          </div>
+        <div className="commit-actions">
+          <button
+            type="button"
+            className={
+              confirmDiscard ? "btn-danger is-confirming" : "btn-ghost"
+            }
+            disabled={committing || pullingRemote}
+            onClick={handleDiscardClick}
+          >
+            {confirmDiscard ? "确认放弃" : "放弃"}
+          </button>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={committing || pullingRemote}
+            onClick={onCommit}
+          >
+            {committing ? "提交中..." : "提交到 GitHub"}
+          </button>
         </div>
+      </div>
 
-        {conflictMessage && visible && (
-          <div className="commit-conflict-bar" role="alert">
-            <span className="commit-conflict-text">{conflictMessage}</span>
-            <button
-              type="button"
-              className={
-                confirmPull ? "btn-danger is-confirming" : "btn-outline"
-              }
-              disabled={pullingRemote || committing}
-              onClick={handlePullClick}
-            >
-              {pullingRemote
-                ? "同步中..."
-                : confirmPull
-                  ? "确认覆盖本地"
-                  : "拉取远程最新"}
-            </button>
-          </div>
-        )}
+      {conflictMessage && (
+        <div className="commit-conflict-bar" role="alert">
+          <span className="commit-conflict-text">{conflictMessage}</span>
+          <button
+            type="button"
+            className={
+              confirmPull ? "btn-danger is-confirming" : "btn-outline"
+            }
+            disabled={pullingRemote || committing}
+            onClick={handlePullClick}
+          >
+            {pullingRemote
+              ? "同步中..."
+              : confirmPull
+                ? "确认覆盖本地"
+                : "拉取远程最新"}
+          </button>
+        </div>
+      )}
 
-        {diffOpen && visible && (
-          <div className="commit-diff-panel">
-            {diffs.map((d) => (
-              <div key={`${d.type}-${d.id}`} className="diff-row">
-                <span className={`diff-line ${d.type}`}>{d.text}</span>
+      {diffOpen && (
+        <div className="commit-diff-panel" role="list" aria-label="未提交变更列表">
+          {diffs.map((d) => {
+            const canLocate = Boolean(onLocateDiff && d.type !== "del");
+            return (
+              <div key={d.key} className="diff-row" role="listitem">
+                <div className="diff-info">
+                  <span className={`diff-badge is-${d.type}`}>
+                    {DIFF_BADGE_LABELS[d.type]}
+                  </span>
+                  <div className="diff-content">
+                    {canLocate ? (
+                      <button
+                        type="button"
+                        className="diff-title-btn"
+                        title={
+                          d.type === "order"
+                            ? `定位到「${d.title}」分组`
+                            : `定位到《${d.title}》`
+                        }
+                        onClick={() => onLocateDiff?.(d)}
+                      >
+                        {d.title}
+                      </button>
+                    ) : (
+                      <span className="diff-title">{d.title}</span>
+                    )}
+                    <span className="diff-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className={`diff-detail is-${d.type}`}>
+                      {d.detail}
+                    </span>
+                  </div>
+                </div>
                 <button
                   type="button"
                   className="diff-revert-btn"
+                  aria-label={`撤回：${d.title} ${d.detail}`}
                   disabled={committing || pullingRemote}
                   onClick={() => onRevertDiff(d)}
                 >
                   撤回
                 </button>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

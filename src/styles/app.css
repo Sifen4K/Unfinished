@@ -622,10 +622,19 @@
   /* Sections & Shortest-Column Flex Masonry */
   .section {
     margin-top: 18px;
+    transition: opacity 160ms var(--ease);
   }
 
   .section:first-child {
     margin-top: 2px;
+  }
+
+  .section.is-drag-muted {
+    opacity: 0.52;
+  }
+
+  .section.is-section-highlighted .section-toggle {
+    color: var(--playing);
   }
 
   .section-header {
@@ -643,6 +652,7 @@
     font-weight: 560;
     letter-spacing: 0.03em;
     color: var(--ink-secondary);
+    transition: color 140ms var(--ease);
   }
 
   .section-toggle:hover {
@@ -670,7 +680,7 @@
 
   .masonry-board {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 8px;
   }
 
@@ -680,6 +690,93 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .masonry-card-slot {
+    position: relative;
+  }
+
+  .masonry-col-tail {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: -8px;
+  }
+
+  .masonry-col-empty-zone {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    color: var(--ink-muted);
+    background: color-mix(in oklch, var(--bg-card) 45%, transparent);
+  }
+
+  /* Prominent pure-insertion line indicator (no highlight on adjacent cards) */
+  .drop-indicator {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--playing);
+    box-shadow: 0 0 12px color-mix(in oklch, var(--playing) 85%, transparent);
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  .drop-indicator::before,
+  .drop-indicator::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--playing);
+    transform: translateY(-50%);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--playing) 85%, transparent);
+  }
+
+  .drop-indicator::before {
+    left: -3px;
+  }
+
+  .drop-indicator::after {
+    right: -3px;
+  }
+
+  .drop-indicator.is-top {
+    top: -5.5px;
+  }
+
+  .drop-indicator.is-bottom {
+    bottom: -5.5px;
+  }
+
+  .drop-indicator.is-tail {
+    top: 2.5px;
+  }
+
+  .drop-indicator.is-empty-col {
+    top: -1.5px;
+  }
+
+  /* Suppress neighboring card hover highlight while dragging so focus stays on the insertion line */
+  .section.is-drag-active .game-card:not(.is-dragging):hover {
+    border-color: var(--line);
+    background: var(--bg-card);
+    box-shadow: var(--card-shadow);
+  }
+
+  .section.is-drag-active .game-card.is-endless:not(.is-dragging):hover {
+    border-color: var(--endless-line);
+    box-shadow: var(--card-shadow);
   }
 
   /* Compact 2-Row Game Card */
@@ -696,7 +793,22 @@
     border-radius: var(--radius-md);
     box-shadow: var(--card-shadow);
     transition: border-color 140ms var(--ease), background-color 140ms var(--ease),
-      box-shadow 140ms var(--ease);
+      box-shadow 140ms var(--ease), opacity 140ms var(--ease);
+  }
+
+  .game-card.is-draggable {
+    cursor: grab;
+  }
+
+  .game-card.is-draggable:active {
+    cursor: grabbing;
+  }
+
+  .game-card.is-dragging {
+    opacity: 0.36;
+    border-style: dashed;
+    border-color: var(--line-strong);
+    box-shadow: none;
   }
 
   .game-card:hover {
@@ -712,6 +824,13 @@
   .game-card.is-endless:hover {
     border-color: var(--endless);
     box-shadow: var(--endless-hover-shadow);
+  }
+
+  .game-card.is-highlighted,
+  .game-card.is-highlighted:hover {
+    border-color: var(--playing);
+    box-shadow: 0 0 0 2px color-mix(in oklch, var(--playing) 45%, transparent),
+      0 8px 22px oklch(0% 0 0 / 0.34);
   }
 
   /* Translucent Game Cover Layer (CSS mask-image fade, zero zoom on hover) */
@@ -771,7 +890,8 @@
   }
 
   .game-card.has-cover:hover .card-edit-btn,
-  .game-card.has-cover:focus-within .card-edit-btn {
+  .game-card.has-cover:focus-within .card-edit-btn,
+  .game-card.has-cover:hover .card-drag-hint {
     background: color-mix(in oklch, var(--bg) 58%, transparent);
     backdrop-filter: blur(6px);
     color: var(--ink-secondary);
@@ -994,6 +1114,25 @@
   .priority-badge.p1 { color: var(--p1); }
   .priority-badge.p2 { color: var(--p2); }
   .priority-badge.p3 { color: var(--p3); }
+
+  .card-drag-hint {
+    width: 16px;
+    height: 18px;
+    margin-top: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-xs);
+    color: var(--ink-muted);
+    opacity: 0;
+    cursor: grab;
+    transition: opacity 120ms var(--ease), background-color 120ms var(--ease),
+      color 120ms var(--ease);
+  }
+
+  .game-card:hover .card-drag-hint {
+    opacity: 0.72;
+  }
 
   .card-edit-btn {
     width: 18px;
@@ -1279,15 +1418,17 @@
     gap: 12px;
   }
 
-  /* Manual Commit Bar */
-  .commit-bar-wrap {
+  /* Bottom Dock (Inline Bottom Toast + Manual Commit Bar) */
+  .bottom-dock {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 18px;
     z-index: 40;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     padding: 0 16px;
     pointer-events: none;
   }
@@ -1298,19 +1439,18 @@
     background: var(--bg-elevated);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
-    pointer-events: none;
-    transform: translateY(16px);
-    opacity: 0;
-    visibility: hidden;
-    transition: transform 180ms var(--ease), opacity 180ms var(--ease),
-      visibility 180ms;
+    box-shadow: 0 12px 32px oklch(0% 0 0 / 0.36);
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateY(0);
+    transition: transform 170ms var(--ease), opacity 170ms var(--ease);
   }
 
-  .commit-bar.is-visible {
-    pointer-events: auto;
-    transform: translateY(0);
-    opacity: 1;
-    visibility: visible;
+  @starting-style {
+    .commit-bar {
+      opacity: 0;
+      transform: translateY(10px);
+    }
   }
 
   .commit-bar-main {
@@ -1318,26 +1458,39 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 9px 12px 9px 14px;
+    padding: 8px 12px 8px 10px;
   }
 
-  .commit-summary {
-    display: flex;
+  .commit-summary-btn {
+    display: inline-flex;
     align-items: center;
     gap: 8px;
+    padding: 4px 8px 4px 6px;
+    border-radius: var(--radius-sm);
     font-size: 12.5px;
     color: var(--ink);
+    transition: background-color 120ms var(--ease);
   }
 
-  .commit-diff-btn {
+  .commit-summary-btn:hover {
+    background: var(--bg-hover);
+  }
+
+  .commit-summary-count {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .commit-diff-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 2px;
     font-size: 12px;
     color: var(--ink-secondary);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
   }
 
-  .commit-diff-btn:hover {
+  .commit-summary-btn:hover .commit-diff-toggle {
     color: var(--ink);
   }
 
@@ -1345,6 +1498,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .commit-conflict-bar {
@@ -1366,41 +1520,124 @@
 
   .commit-diff-panel {
     border-top: 1px solid var(--line);
-    padding: 8px 14px;
-    max-height: 196px;
+    padding: 6px 8px;
+    max-height: 240px;
     overflow-y: auto;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--ink-secondary);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 1px;
   }
 
   .diff-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 2px 0;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    transition: background-color 120ms var(--ease);
   }
 
-  .diff-line {
+  .diff-row + .diff-row {
+    border-top: 1px solid color-mix(in oklch, var(--line) 55%, transparent);
+  }
+
+  .diff-row:hover {
+    background: var(--bg-hover);
+  }
+
+  .diff-info {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    flex: 1;
   }
 
-  .diff-line.add { color: var(--done); }
-  .diff-line.del { color: var(--danger); }
-  .diff-line.mod { color: var(--dirty); }
+  .diff-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    flex-shrink: 0;
+  }
+
+  .diff-badge.is-add {
+    background: color-mix(in oklch, var(--done) 16%, transparent);
+    color: var(--done);
+  }
+
+  .diff-badge.is-mod {
+    background: color-mix(in oklch, var(--dirty) 16%, transparent);
+    color: var(--dirty);
+  }
+
+  .diff-badge.is-del {
+    background: color-mix(in oklch, var(--danger) 16%, transparent);
+    color: var(--danger);
+  }
+
+  .diff-badge.is-order {
+    background: color-mix(in oklch, var(--endless) 18%, transparent);
+    color: var(--endless);
+  }
+
+  .diff-content {
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.42;
+    word-break: break-word;
+  }
+
+  .diff-title,
+  .diff-title-btn {
+    font-weight: 560;
+    color: var(--ink);
+    text-align: left;
+  }
+
+  .diff-title-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--line-strong);
+  }
+
+  .diff-sep {
+    margin: 0 5px;
+    color: var(--ink-muted);
+  }
+
+  .diff-detail {
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .diff-detail.is-add {
+    color: color-mix(in oklch, var(--done) 78%, var(--ink));
+  }
+
+  .diff-detail.is-mod {
+    color: color-mix(in oklch, var(--dirty) 82%, var(--ink));
+  }
+
+  .diff-detail.is-del {
+    color: color-mix(in oklch, var(--danger) 78%, var(--ink));
+  }
+
+  .diff-detail.is-order {
+    color: color-mix(in oklch, var(--endless) 84%, var(--ink));
+  }
 
   .diff-revert-btn {
     flex-shrink: 0;
+    height: 24px;
+    padding: 0 9px;
     font-family: var(--font-sans);
-    font-size: 11px;
-    padding: 1px 6px;
+    font-size: 11.5px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-xs);
     color: var(--ink-secondary);
@@ -1411,7 +1648,12 @@
   .diff-revert-btn:hover {
     color: var(--ink);
     border-color: var(--ink-secondary);
-    background: var(--bg-hover);
+    background: var(--bg-active);
+  }
+
+  .diff-revert-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   /* Native <dialog> Modals with @starting-style entry animations */
@@ -1600,11 +1842,33 @@
     font-size: 12.5px;
   }
 
-  .editor-child-title {
+  .editor-child-title-input {
+    flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    height: 24px;
+    padding: 0 6px;
+    margin-left: -4px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    font-size: 12.5px;
+    color: var(--ink);
+    transition: border-color 120ms var(--ease), background-color 120ms var(--ease);
+  }
+
+  .editor-child-title-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .editor-child-title-input:hover {
+    border-color: var(--line);
+    background: color-mix(in oklch, var(--bg-card) 60%, transparent);
+  }
+
+  .editor-child-title-input:focus {
+    border-color: var(--line-strong);
+    background: var(--bg-card);
+    outline: none;
   }
 
   .editor-child-add {
@@ -1994,43 +2258,90 @@
     gap: 6px;
   }
 
-  /* Native Popover API Top-Layer Toast (always clickable above modal <dialog>) */
+  /* Bottom Toast (inline above CommitBar, or Popover API Top-Layer above modal <dialog>) */
   .toast {
-    position: fixed;
-    inset: 16px auto auto 50%;
-    margin: 0;
-    width: fit-content;
-    max-width: calc(100vw - 24px);
-    transform: translate(-50%, -8px);
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 7px 14px;
     background: var(--bg-elevated);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     font-size: 12.5px;
     color: var(--ink);
-    box-shadow: 0 8px 24px oklch(0% 0 0 / 0.35);
+    box-shadow: 0 8px 24px oklch(0% 0 0 / 0.38);
+  }
+
+  .toast.is-success {
+    border-color: color-mix(in oklch, var(--done) 50%, var(--line-strong));
+  }
+
+  .toast.is-error {
+    border-color: color-mix(in oklch, var(--danger) 50%, var(--line-strong));
+  }
+
+  .toast-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .toast-dot.is-success {
+    background: var(--done);
+  }
+
+  .toast-dot.is-error {
+    background: var(--danger);
+  }
+
+  .toast-message {
+    line-height: 1.4;
+  }
+
+  .toast-inline {
+    display: inline-flex;
+    width: fit-content;
+    max-width: min(760px, calc(100vw - 32px));
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+  }
+
+  @starting-style {
+    .toast-inline {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .toast-popover {
+    position: fixed;
+    inset: auto auto 22px 50%;
+    margin: 0;
+    width: fit-content;
+    max-width: calc(100vw - 24px);
+    transform: translate(-50%, 8px);
     opacity: 0;
     transition: opacity 150ms var(--ease), transform 150ms var(--ease),
       overlay 150ms var(--ease) allow-discrete,
       display 150ms var(--ease) allow-discrete;
   }
 
-  .toast:not(:popover-open) {
+  .toast-popover:not(:popover-open) {
     display: none;
   }
 
-  .toast:popover-open {
+  .toast-popover:popover-open {
     display: inline-flex;
     opacity: 1;
     transform: translate(-50%, 0);
   }
 
   @starting-style {
-    .toast:popover-open {
+    .toast-popover:popover-open {
       opacity: 0;
-      transform: translate(-50%, -8px);
+      transform: translate(-50%, 8px);
     }
   }
 
@@ -2049,6 +2360,10 @@
 
   /* Touch devices: keep edit action clearly visible without desktop hover */
   @media (hover: none) {
+    .card-drag-hint {
+      display: none;
+    }
+
     .card-edit-btn {
       opacity: 0.85;
     }

@@ -7,11 +7,17 @@ import { MasonryBoard } from "./components/MasonryBoard";
 import { Toast } from "./components/Toast";
 import { TopBar } from "./components/TopBar";
 import { UnlockGate } from "./components/UnlockGate";
-import { matchesPlatformAndSearch, matchesStatusFilter } from "./domain/status";
+import {
+  getCategory,
+  matchesPlatformAndSearch,
+  matchesStatusFilter
+} from "./domain/status";
 import { useGameStore } from "./hooks/useGameStore";
 import type {
   DeviceFilterId,
+  DiffItem,
   FiniteProgress,
+  GameCategory,
   GameItem,
   GameProgress,
   PcStoreFilterId,
@@ -80,8 +86,26 @@ export function App() {
   const [activeModalEl, setActiveModalEl] = useState<HTMLDialogElement | null>(
     null
   );
+  const [highlightedGameId, setHighlightedGameId] = useState<string | null>(
+    null
+  );
+  const [highlightedCategory, setHighlightedCategory] =
+    useState<GameCategory | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  const highlightRafRef = useRef<number | null>(null);
+
+  const cancelHighlightSchedule = useCallback(() => {
+    if (highlightRafRef.current !== null) {
+      window.cancelAnimationFrame(highlightRafRef.current);
+      highlightRafRef.current = null;
+    }
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = null;
+    }
+  }, []);
 
   const handleModalOpen = useCallback((dialog: HTMLDialogElement) => {
     setActiveModalEl(dialog);
@@ -159,6 +183,9 @@ export function App() {
       setPcStore("all");
       setSearch("");
       setCollapsedSections({});
+      cancelHighlightSchedule();
+      setHighlightedGameId(null);
+      setHighlightedCategory(null);
     } else if (gameDialogMode === "edit" && !editingGame) {
       closeGameDialog();
     }
@@ -167,7 +194,8 @@ export function App() {
     gameDialogMode,
     authDialogOpen,
     editingGame,
-    closeGameDialog
+    closeGameDialog,
+    cancelHighlightSchedule
   ]);
 
   // Global keyboard shortcuts (active only when unlocked)
@@ -233,6 +261,77 @@ export function App() {
     openCreateDialog
   ]);
 
+  useEffect(() => {
+    return () => {
+      cancelHighlightSchedule();
+    };
+  }, [cancelHighlightSchedule]);
+
+  const handleLocateDiff = useCallback(
+    (diff: DiffItem) => {
+      cancelHighlightSchedule();
+
+      if (diff.type === "order" && diff.category) {
+        const category = diff.category;
+        const hasVisibleInCategory = scopedGames.some(
+          (g) => getCategory(g) === category
+        );
+        if (!hasVisibleInCategory) {
+          store.showToast(`「${diff.title}」分组当前被筛选条件隐藏`);
+          return;
+        }
+        const secId = `sec-${category}`;
+        setCollapsedSections((prev) =>
+          prev[secId] ? { ...prev, [secId]: false } : prev
+        );
+        if (statusFilter !== "all" && statusFilter !== category) {
+          setStatusFilter(category);
+          setSubFilter("all");
+        }
+        setHighlightedGameId(null);
+        setHighlightedCategory(null);
+        highlightRafRef.current = window.requestAnimationFrame(() => {
+          highlightRafRef.current = null;
+          setHighlightedCategory(category);
+          highlightTimerRef.current = window.setTimeout(() => {
+            highlightTimerRef.current = null;
+            setHighlightedCategory(null);
+          }, 1400);
+        });
+        return;
+      }
+
+      const visible = visibleGames.find((g) => g.id === diff.id);
+      if (!visible) {
+        store.showToast(`《${diff.title}》当前被筛选条件隐藏`);
+        return;
+      }
+
+      const cat = getCategory(visible);
+      const secId = `sec-${cat}`;
+      setCollapsedSections((prev) =>
+        prev[secId] ? { ...prev, [secId]: false } : prev
+      );
+      setHighlightedCategory(null);
+      setHighlightedGameId(null);
+      highlightRafRef.current = window.requestAnimationFrame(() => {
+        highlightRafRef.current = null;
+        setHighlightedGameId(diff.id);
+        highlightTimerRef.current = window.setTimeout(() => {
+          highlightTimerRef.current = null;
+          setHighlightedGameId(null);
+        }, 1600);
+      });
+    },
+    [
+      cancelHighlightSchedule,
+      scopedGames,
+      statusFilter,
+      visibleGames,
+      store.showToast
+    ]
+  );
+
   const handleCommit = async () => {
     const result = await store.commitChanges();
     if (!result.ok && result.error?.code === "UNAUTHORIZED") {
@@ -255,12 +354,12 @@ export function App() {
     );
   }
 
-  const hasActiveFilters =
-    statusFilter !== "all" ||
+  const hasSubsetFilter =
     subFilter !== "all" ||
     device !== "all" ||
     pcStore !== "all" ||
     Boolean(search.trim());
+  const hasActiveFilters = statusFilter !== "all" || hasSubsetFilter;
 
   return (
     <>
@@ -307,8 +406,12 @@ export function App() {
           loading={store.loading}
           statusFilter={statusFilter}
           hasActiveFilters={hasActiveFilters}
+          hasSubsetFilter={hasSubsetFilter}
           search={search}
           isUnlocked={true}
+          categoryColumns={store.categoryColumns}
+          highlightedGameId={highlightedGameId}
+          highlightedCategory={highlightedCategory}
           collapsedSections={collapsedSections}
           onToggleSection={(sectionId) =>
             setCollapsedSections((prev) => ({
@@ -316,6 +419,7 @@ export function App() {
               [sectionId]: !prev[sectionId]
             }))
           }
+          onMoveCardInCategory={store.moveCardInCategory}
           onOpenCreate={openCreateDialog}
           onOpenEdit={openEditDialog}
           onSelectProgress={store.setGameProgress}
@@ -324,20 +428,31 @@ export function App() {
         />
       </div>
 
-      <CommitBar
-        isUnlocked={true}
-        diffs={store.diffs}
-        committing={store.committing}
-        pullingRemote={store.pullingRemote}
-        conflictMessage={store.conflictMessage}
-        onRevertDiff={store.revertDiff}
-        onDiscardAll={() => {
-          store.discardAllChanges();
-          closeGameDialog();
-        }}
-        onCommit={() => void handleCommit()}
-        onPullRemote={() => void store.pullRemoteLatest()}
-      />
+      <div className="bottom-dock">
+        {!activeModalEl && (
+          <Toast
+            inline
+            toast={store.toast}
+            onDismiss={store.dismissToast}
+          />
+        )}
+
+        <CommitBar
+          isUnlocked={true}
+          diffs={store.diffs}
+          committing={store.committing}
+          pullingRemote={store.pullingRemote}
+          conflictMessage={store.conflictMessage}
+          onRevertDiff={store.revertDiff}
+          onLocateDiff={handleLocateDiff}
+          onDiscardAll={() => {
+            store.discardAllChanges();
+            closeGameDialog();
+          }}
+          onCommit={() => void handleCommit()}
+          onPullRemote={() => void store.pullRemoteLatest()}
+        />
+      </div>
 
       <GameDialog
         mode={gameDialogMode}
@@ -351,6 +466,7 @@ export function App() {
         onToggleEndless={store.toggleGameEndless}
         onSelectChildProgress={store.setChildProgress}
         onAddChild={store.addChildToGame}
+        onRenameChild={store.renameChild}
         onDeleteChildWithUndo={store.deleteChildWithUndo}
         onDeleteGameWithUndo={store.deleteGameWithUndo}
         onShowToast={store.showToast}
@@ -372,11 +488,13 @@ export function App() {
         }}
       />
 
-      <Toast
-        toast={store.toast}
-        portalContainer={activeModalEl}
-        onDismiss={store.dismissToast}
-      />
+      {activeModalEl && (
+        <Toast
+          toast={store.toast}
+          portalContainer={activeModalEl}
+          onDismiss={store.dismissToast}
+        />
+      )}
     </>
   );
 }

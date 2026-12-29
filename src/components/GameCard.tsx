@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { PLATFORM_BADGE_MAP } from "../constants/platforms";
 import { getCategory, partitionCornerPlatforms } from "../domain/status";
 import type { FiniteProgress, GameItem } from "../types/game";
 import { CardCover } from "./CardCover";
-import { EditIcon, InfinityIcon, PlatformIcon } from "./PlatformIcon";
+import { EditIcon, GripIcon, InfinityIcon, PlatformIcon } from "./PlatformIcon";
 import { MiniProgressBar, ProgressBar } from "./ProgressBar";
 
 interface GameCardProps {
   game: GameItem;
   isUnlocked: boolean;
+  canDrag?: boolean;
+  isDragging?: boolean;
+  isHighlighted?: boolean;
+  onDragStartCard?: (e: DragEvent<HTMLElement>, gameId: string) => void;
+  onDragEndCard?: () => void;
   onOpenEdit: (gameId: string) => void;
   onSelectProgress: (gameId: string, progress: FiniteProgress) => void;
   onToggleEndless: (gameId: string) => void;
@@ -22,17 +27,32 @@ interface GameCardProps {
 export function GameCard({
   game,
   isUnlocked,
+  canDrag = false,
+  isDragging = false,
+  isHighlighted = false,
+  onDragStartCard,
+  onDragEndCard,
   onOpenEdit,
   onSelectProgress,
   onToggleEndless,
   onSelectChildProgress
 }: GameCardProps) {
+  const cardRef = useRef<HTMLElement>(null);
+  const dragBlockedRef = useRef(false);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+
   useEffect(() => {
     if (!game.cover) {
       setFailedCoverUrl(null);
     }
   }, [game.cover]);
+
+  useEffect(() => {
+    if (isHighlighted) {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [isHighlighted]);
+
   const showCover = Boolean(game.cover && game.cover !== failedCoverUrl);
   const cat = getCategory(game);
   const { visible: visiblePlatforms, hidden: hiddenPlatforms } =
@@ -42,10 +62,43 @@ export function GameCard({
     "game-card" +
     (cat === "endless" ? " is-endless" : "") +
     (cat === "done" ? " is-done" : "") +
-    (showCover ? " has-cover" : "");
+    (showCover ? " has-cover" : "") +
+    (canDrag ? " is-draggable" : "") +
+    (isDragging ? " is-dragging" : "") +
+    (isHighlighted ? " is-highlighted" : "");
 
   return (
-    <article className={cardClass}>
+    <article
+      ref={cardRef}
+      className={cardClass}
+      draggable={canDrag}
+      onPointerDown={(e) => {
+        dragBlockedRef.current =
+          e.target instanceof Element &&
+          Boolean(
+            e.target.closest(
+              ".card-progress-area, .mini-level-bar, .card-edit-btn"
+            )
+          );
+      }}
+      onPointerUp={() => {
+        dragBlockedRef.current = false;
+      }}
+      onPointerCancel={() => {
+        dragBlockedRef.current = false;
+      }}
+      onDragStart={(e) => {
+        if (!canDrag || dragBlockedRef.current) {
+          e.preventDefault();
+          return;
+        }
+        onDragStartCard?.(e, game.id);
+      }}
+      onDragEnd={() => {
+        dragBlockedRef.current = false;
+        onDragEndCard?.();
+      }}
+    >
       {showCover && game.cover && (
         <CardCover
           src={game.cover}
@@ -76,6 +129,16 @@ export function GameCard({
         </div>
 
         <div className="card-head-right">
+          {canDrag && (
+            <span
+              className="card-drag-hint"
+              title="拖拽可在同类别内排序"
+              aria-hidden="true"
+            >
+              <GripIcon />
+            </span>
+          )}
+
           {isUnlocked && (
             <button
               type="button"

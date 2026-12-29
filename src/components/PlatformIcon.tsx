@@ -265,6 +265,19 @@ export function ChevronIcon({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+export function GripIcon() {
+  return (
+    <svg width={11} height={11} viewBox="0 0 12 12" aria-hidden="true">
+      <circle cx="4" cy="2.5" r="1" fill="currentColor" />
+      <circle cx="8" cy="2.5" r="1" fill="currentColor" />
+      <circle cx="4" cy="6" r="1" fill="currentColor" />
+      <circle cx="8" cy="6" r="1" fill="currentColor" />
+      <circle cx="4" cy="9.5" r="1" fill="currentColor" />
+      <circle cx="8" cy="9.5" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function LockIcon({ unlocked }: { unlocked: boolean }) {
   return (
     <svg width={13} height={13} viewBox="0 0 16 16" aria-hidden="true">

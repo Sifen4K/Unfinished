@@ -71,18 +71,61 @@ export interface GameItem {
   children: SubItem[];
 }
 
+export type CategoryColumnsMap = Record<GameCategory, string[][]>;
+export type ManualColumnsRecord = Partial<Record<GameCategory, string[][]>>;
+
+export type ColumnDropTarget =
+  | {
+      kind: "card";
+      targetId: string;
+      position: "before" | "after";
+    }
+  | {
+      kind: "column-end";
+      colIndex: number;
+    };
+
 export interface GamesDocument {
   version: 1;
   updatedAt: string | null;
+  columns?: ManualColumnsRecord;
   games: GameItem[];
 }
 
-export type DiffType = "add" | "mod" | "del";
+export type DiffType = "add" | "mod" | "del" | "order";
+
+export type DiffKind =
+  | "add"
+  | "del"
+  | "mod-title"
+  | "mod-progress"
+  | "mod-priority"
+  | "mod-platforms"
+  | "mod-note"
+  | "mod-cover"
+  | "child-add"
+  | "child-del"
+  | "child-rename"
+  | "child-progress"
+  | "order";
 
 export interface DiffItem {
+  /** Unique stable key for this diff row (e.g. "mod-progress:gameId" or "child-rename:gameId:childId" or "order:playing") */
+  key: string;
+  /** Target game ID for game/child diffs, or category ID for order diffs */
   id: string;
   type: DiffType;
+  kind: DiffKind;
+  /** Display heading (usually game title or category label) */
+  title: string;
+  /** Human-readable change description */
+  detail: string;
+  /** Combined single-line text representation */
   text: string;
+  /** Optional child ID for granular child diffs */
+  childId?: string;
+  /** Optional category for order diffs */
+  category?: GameCategory;
 }
 
 export type UndoEntry =
@@ -91,6 +134,8 @@ export type UndoEntry =
       kind: "delete-game";
       game: GameItem;
       index: number;
+      columnIndex?: number;
+      rowIndex?: number;
     }
   | {
       id: string;
@@ -102,6 +147,7 @@ export type UndoEntry =
 
 export interface BoardSection {
   id: string;
+  category: GameCategory;
   title: string | null;
   isEndlessHeader: boolean;
   items: GameItem[];
@@ -122,9 +168,13 @@ export interface CoverCandidate {
   source: string;
 }
 
+export type ToastTone = "default" | "success" | "error";
+
 export interface ToastMessage {
   id: number;
   message: string;
+  tone?: ToastTone;
   onUndo?: () => void;
+  undoLabel?: string;
   durationMs: number;
 }
