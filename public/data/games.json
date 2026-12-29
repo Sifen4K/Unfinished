@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T12:15:47.558Z",
+  "updatedAt": "2026-12-29T04:46:28.885Z",
   "games": [
     {
       "id": "18f4e6c4-d1ac-4495-87fb-8f8c0684a09f",
@@ -922,7 +922,7 @@
       "platforms": [
         "SteamDeck"
       ],
-      "progress": 100,
+      "progress": 25,
       "priority": null,
       "note": "",
       "children": []
