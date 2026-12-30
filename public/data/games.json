@@ -1,6 +1,37 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T05:02:04.586Z",
+  "updatedAt": "2026-12-30T11:05:10.948Z",
+  "columns": {
+    "playing": [
+      [
+        "08f58ee9-4313-4cd3-a31e-a5552e988471",
+        "2547fa60-69f6-43e0-9c53-e7011f6092a7",
+        "8262d986-c8cd-47b3-8b2a-ae3af53777f9",
+        "18f4e6c4-d1ac-4495-87fb-8f8c0684a09f",
+        "d02965e2-f8f5-4e14-9866-aed27c89ea2e"
+      ],
+      [
+        "bf59553e-df94-4b2f-b980-61342d1f1e7e",
+        "ea9e7a26-fee5-4385-a486-ddd734a36580",
+        "ad852be5-1439-42fa-b988-ebe8090974e4",
+        "a059885b-16e4-48c7-9ff8-9d484652e42f",
+        "6d1a9385-e46e-46a4-a542-ac7033a60c31"
+      ],
+      [
+        "425a0b2e-9027-4619-89c0-8e48347806ac",
+        "b7f0df9c-cfc4-45cb-b576-5c43fce1d79e",
+        "5ea134b5-ac8d-4844-bf4f-f499b4027de0",
+        "b7fdc6c7-2025-4eac-af86-5bd8ca5ef4c9",
+        "ffd08c90-2c49-4905-83b2-207115c36ca9"
+      ],
+      [
+        "39d69fa8-f463-4d66-9dda-f70876246bad",
+        "d2243a35-d817-4484-b3f3-cd95221444cb",
+        "2d916306-6118-4e02-99ae-41f654f97184",
+        "65cc9d2b-74cb-41a3-8f28-40d43e717617"
+      ]
+    ]
+  },
   "games": [
     {
       "id": "d2243a35-d817-4484-b3f3-cd95221444cb",
@@ -190,8 +221,8 @@
       "platforms": [
         "SteamDeck"
       ],
-      "progress": 0,
-      "priority": 3,
+      "progress": 25,
+      "priority": null,
       "note": "",
       "children": []
     },
