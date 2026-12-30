@@ -232,13 +232,21 @@ export function InfinityIcon({ size = 13 }: { size?: number }) {
 
 export function EditIcon() {
   return (
-    <svg width={12} height={12} viewBox="0 0 16 16" aria-hidden="true">
+    <svg width={13} height={13} viewBox="0 0 16 16" aria-hidden="true">
       <path
-        d="M11.3 2.7l2 2-7.6 7.6-2.5.5.5-2.5 7.6-7.6Z"
+        d="M11.2 2.3a1.4 1.4 0 0 1 2 2l-7.5 7.5-3 .8.8-3 7.7-7.3Z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.35"
+        strokeWidth="1.75"
+        strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      <path
+        d="M9.6 3.9l2.5 2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.65"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -261,19 +269,6 @@ export function ChevronIcon({ collapsed }: { collapsed: boolean }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-    </svg>
-  );
-}
-
-export function GripIcon() {
-  return (
-    <svg width={11} height={11} viewBox="0 0 12 12" aria-hidden="true">
-      <circle cx="4" cy="2.5" r="1" fill="currentColor" />
-      <circle cx="8" cy="2.5" r="1" fill="currentColor" />
-      <circle cx="4" cy="6" r="1" fill="currentColor" />
-      <circle cx="8" cy="6" r="1" fill="currentColor" />
-      <circle cx="4" cy="9.5" r="1" fill="currentColor" />
-      <circle cx="8" cy="9.5" r="1" fill="currentColor" />
     </svg>
   );
 }

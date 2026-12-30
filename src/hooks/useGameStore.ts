@@ -55,6 +55,7 @@ import type {
   GameProgress,
   GamesDocument,
   ManualColumnsRecord,
+  PriorityLevel,
   RepoConfig,
   ToastMessage,
   ToastTone,
@@ -828,6 +829,25 @@ export function useGameStore() {
       }
     },
     [setGameProgress]
+  );
+
+  const setGamePriority = useCallback(
+    (gameId: string, nextPriority: PriorityLevel) => {
+      updateGamesState((prev) => {
+        const target = prev.find((g) => g.id === gameId);
+        if (
+          !target ||
+          target.progress !== 0 ||
+          target.priority === nextPriority
+        ) {
+          return prev;
+        }
+        return prev.map((g) =>
+          g.id === gameId ? { ...g, priority: nextPriority } : g
+        );
+      });
+    },
+    [updateGamesState]
   );
 
   const setChildProgress = useCallback(
@@ -1633,6 +1653,7 @@ export function useGameStore() {
     updateGame,
     setGameProgress,
     toggleGameEndless,
+    setGamePriority,
     setChildProgress,
     addChildToGame,
     renameChild,

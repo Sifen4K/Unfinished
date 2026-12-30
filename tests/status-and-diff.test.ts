@@ -12,6 +12,10 @@ import {
 } from "../src/domain/diff";
 import { buildDisplayColumns } from "../src/components/MasonryBoard";
 import {
+  formatRestingValue,
+  ratioToFiniteProgress
+} from "../src/components/ProgressBar";
+import {
   buildAllCategoryColumns,
   buildSections,
   getCategory,
@@ -478,6 +482,27 @@ describe("domain/status", () => {
       visible: ["PC · Steam", "PlayStation"],
       hidden: ["Switch", "SteamDeck"]
     });
+  });
+
+  it("maps slider ratios and resting labels consistently across all stops", () => {
+    expect(ratioToFiniteProgress(-0.1)).toBe(0);
+    expect(ratioToFiniteProgress(0)).toBe(0);
+    expect(ratioToFiniteProgress(0.119)).toBe(0);
+    expect(ratioToFiniteProgress(0.12)).toBe(25);
+    expect(ratioToFiniteProgress(0.339)).toBe(25);
+    expect(ratioToFiniteProgress(0.34)).toBe(50);
+    expect(ratioToFiniteProgress(0.559)).toBe(50);
+    expect(ratioToFiniteProgress(0.56)).toBe(75);
+    expect(ratioToFiniteProgress(0.779)).toBe(75);
+    expect(ratioToFiniteProgress(0.78)).toBe(100);
+    expect(ratioToFiniteProgress(1.2)).toBe(100);
+
+    expect(formatRestingValue(0)).toBe("0%");
+    expect(formatRestingValue(25)).toBe("25%");
+    expect(formatRestingValue(50)).toBe("50%");
+    expect(formatRestingValue(75)).toBe("75%");
+    expect(formatRestingValue(100)).toBe("完");
+    expect(formatRestingValue("endless")).toBe("∞");
   });
 });
 

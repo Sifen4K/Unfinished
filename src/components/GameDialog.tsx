@@ -715,6 +715,7 @@ export function GameDialog({
                     title={child.title}
                     progress={child.progress}
                     isUnlocked={true}
+                    alwaysExpanded={true}
                     onChange={(next) => handleChildProgress(child.id, next)}
                   />
                   <button

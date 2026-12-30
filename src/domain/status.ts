@@ -312,27 +312,6 @@ export function formatProgressLabel(p: GameProgress): string {
   return `${p}%`;
 }
 
-export function stepButtonClass(
-  baseClass: string,
-  currentVal: number,
-  btnVal: FiniteProgress
-): string {
-  if (btnVal === 0) {
-    return currentVal === 0 ? `${baseClass} is-zero-current` : baseClass;
-  }
-  if (currentVal === 100) {
-    return btnVal === 100
-      ? `${baseClass} is-done-current`
-      : `${baseClass} is-done-trail`;
-  }
-  if (currentVal > 0 && btnVal <= currentVal) {
-    return btnVal === currentVal
-      ? `${baseClass} is-playing-current`
-      : `${baseClass} is-playing-trail`;
-  }
-  return baseClass;
-}
-
 export function matchesPlatformAndSearch(
   game: GameItem,
   filters: {

@@ -7,6 +7,7 @@ import type {
   FiniteProgress,
   GameCategory,
   GameItem,
+  PriorityLevel,
   StatusFilterId
 } from "../types/game";
 import { GameCard } from "./GameCard";
@@ -35,6 +36,7 @@ interface MasonryBoardProps {
   onOpenEdit: (gameId: string) => void;
   onSelectProgress: (gameId: string, progress: FiniteProgress) => void;
   onToggleEndless: (gameId: string) => void;
+  onSelectPriority: (gameId: string, priority: PriorityLevel) => void;
   onSelectChildProgress: (
     gameId: string,
     childId: string,
@@ -187,6 +189,7 @@ export function MasonryBoard({
   onOpenEdit,
   onSelectProgress,
   onToggleEndless,
+  onSelectPriority,
   onSelectChildProgress
 }: MasonryBoardProps) {
   const boardRef = useRef<HTMLElement>(null);
@@ -694,6 +697,7 @@ export function MasonryBoard({
                               onOpenEdit={onOpenEdit}
                               onSelectProgress={onSelectProgress}
                               onToggleEndless={onToggleEndless}
+                              onSelectPriority={onSelectPriority}
                               onSelectChildProgress={onSelectChildProgress}
                             />
                             {showBottomLine && (

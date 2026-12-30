@@ -83,18 +83,11 @@
   --ink-on-accent: var(--color-ink-on-accent);
 
   --playing: var(--color-playing);
-  --playing-trail: color-mix(in oklch, var(--color-playing) 16%, transparent);
-  --playing-trail-ink: color-mix(in oklch, var(--color-playing) 72%, transparent);
-
   --done: var(--color-done);
-  --done-trail: color-mix(in oklch, var(--color-done) 16%, transparent);
-  --done-trail-ink: color-mix(in oklch, var(--color-done) 72%, transparent);
 
   --endless: var(--color-endless);
   --endless-soft: color-mix(in oklch, var(--color-endless) 18%, transparent);
   --endless-line: color-mix(in oklch, var(--color-endless) 36%, transparent);
-
-  --zero-active-bg: color-mix(in oklch, white 16%, transparent);
 
   --p1: var(--color-p1);
   --p2: var(--color-p2);
@@ -118,16 +111,13 @@
   );
   --cover-bottom-scrim: linear-gradient(
     to top,
-    color-mix(in oklch, var(--bg-card) 62%, transparent) 0%,
-    color-mix(in oklch, var(--bg-card) 16%, transparent) 44%,
-    transparent 70%
+    color-mix(in oklch, var(--bg-card) 34%, transparent) 0%,
+    color-mix(in oklch, var(--bg-card) 8%, transparent) 42%,
+    transparent 66%
   );
-  --cover-pill-bg: color-mix(in oklch, var(--bg) 82%, transparent);
-  --cover-track-bg: color-mix(in oklch, var(--bg) 74%, transparent);
-  --cover-playing-trail-bg: color-mix(in oklch, var(--playing) 22%, var(--bg) 78%);
-  --cover-done-trail-bg: color-mix(in oklch, var(--done) 22%, var(--bg) 78%);
-  --cover-zero-bg: color-mix(in oklch, var(--ink-muted) 32%, var(--bg) 68%);
-  --cover-title-shadow: 0 1px 4px oklch(0% 0 0 / 0.55);
+  --cover-pill-bg: oklch(14% 0.012 260 / 0.88);
+  --cover-text-shadow: 0 1px 2px oklch(0% 0 0 / 0.92), 0 0 4px oklch(0% 0 0 / 0.58);
+  --cover-title-shadow: 0 1px 4px oklch(0% 0 0 / 0.62);
 }
 
 @layer base {
@@ -786,14 +776,42 @@
     isolation: isolate;
     display: flex;
     flex-direction: column;
-    gap: 7px;
-    padding: 9px 10px 8px;
+    gap: 8px;
+    min-height: 86px;
+    padding: 10px 10px 5px;
     background: var(--bg-card);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     box-shadow: var(--card-shadow);
     transition: border-color 140ms var(--ease), background-color 140ms var(--ease),
       box-shadow 140ms var(--ease), opacity 140ms var(--ease);
+  }
+
+  .card-drag-bar {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: oklch(98% 0.004 260 / 0.92);
+    box-shadow: 0 1px 4px oklch(0% 0 0 / 0.9), 0 0 0 1px oklch(0% 0 0 / 0.42);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 130ms var(--ease), background-color 130ms var(--ease),
+      width 130ms var(--ease);
+  }
+
+  .game-card.is-draggable:hover .card-drag-bar {
+    opacity: 1;
+  }
+
+  .game-card.is-dragging .card-drag-bar {
+    opacity: 1;
+    width: 54px;
+    background: var(--playing);
   }
 
   .game-card.is-draggable {
@@ -875,9 +893,18 @@
     text-shadow: var(--cover-title-shadow);
   }
 
-  .game-card.has-cover .priority-badge {
-    background: var(--cover-pill-bg);
-    backdrop-filter: blur(6px);
+  .game-card.has-cover .card-note {
+    color: oklch(88% 0.01 260);
+    text-shadow: var(--cover-title-shadow);
+  }
+
+  .game-card.has-cover .card-child-title {
+    color: oklch(92% 0.008 260);
+    text-shadow: var(--cover-title-shadow);
+  }
+
+  .game-card.has-cover .card-child-title.is-done {
+    color: oklch(78% 0.012 260 / 0.82);
   }
 
   .game-card.has-cover .plat-tag {
@@ -889,51 +916,37 @@
     background: color-mix(in oklch, var(--plat-bg) 95%, white 5%);
   }
 
-  .game-card.has-cover:hover .card-edit-btn,
-  .game-card.has-cover:focus-within .card-edit-btn,
-  .game-card.has-cover:hover .card-drag-hint {
-    background: color-mix(in oklch, var(--bg) 58%, transparent);
-    backdrop-filter: blur(6px);
-    color: var(--ink-secondary);
+  .game-card.has-cover .progress-rest-value {
+    text-shadow: var(--cover-text-shadow);
   }
 
-  .game-card.has-cover .card-edit-btn:hover,
-  .game-card.has-cover .card-edit-btn:focus-visible {
-    background: var(--cover-pill-bg);
-    backdrop-filter: blur(6px);
-    color: var(--ink);
+  .game-card.has-cover .slider-track {
+    background: oklch(14% 0.012 260 / 0.42);
+    border-color: oklch(100% 0 0 / 0.24);
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 14px oklch(0% 0 0 / 0.42);
   }
 
-  .game-card.has-cover
-    .level-btn:not(.is-zero-current):not(.is-playing-trail):not(.is-playing-current):not(.is-done-trail):not(.is-done-current),
-  .game-card.has-cover .endless-toggle-btn:not(.is-active),
-  .game-card.has-cover
-    .mini-step-btn:not(.is-zero-current):not(.is-playing-trail):not(.is-playing-current):not(.is-done-trail):not(.is-done-current) {
-    background: var(--cover-track-bg);
-    backdrop-filter: blur(6px);
+  .game-card.has-cover .endless-toggle-btn:not(.is-active) {
+    background: oklch(14% 0.012 260 / 0.42);
+    border-color: oklch(100% 0 0 / 0.24);
+    color: oklch(95% 0.005 260 / 0.92);
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 14px oklch(0% 0 0 / 0.42);
   }
 
-  .game-card.has-cover .level-btn.is-zero-current,
-  .game-card.has-cover .mini-step-btn.is-zero-current {
-    background: var(--cover-zero-bg);
-    backdrop-filter: blur(6px);
+  .game-card.has-cover .endless-toggle-btn:not(.is-active):hover {
+    background: color-mix(in oklch, var(--endless) 30%, oklch(14% 0.012 260 / 0.46));
+    border-color: color-mix(in oklch, var(--endless) 62%, transparent);
+    color: color-mix(in oklch, var(--endless) 65%, white);
   }
 
-  .game-card.has-cover .level-btn.is-playing-trail,
-  .game-card.has-cover .mini-step-btn.is-playing-trail {
-    background: var(--cover-playing-trail-bg);
-    backdrop-filter: blur(6px);
-  }
-
-  .game-card.has-cover .level-btn.is-done-trail,
-  .game-card.has-cover .mini-step-btn.is-done-trail {
-    background: var(--cover-done-trail-bg);
-    backdrop-filter: blur(6px);
-  }
-
-  .game-card.has-cover
-    .readonly-seg:not(.is-playing-trail):not(.is-playing-current):not(.is-done-trail):not(.is-done-current) {
-    background: var(--cover-track-bg);
+  .game-card.has-cover .endless-toggle-btn.is-active {
+    background: oklch(50% 0.105 256 / 0.86);
+    border-color: oklch(74% 0.095 256 / 0.82);
+    color: #fff;
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 14px oklch(0% 0 0 / 0.42);
   }
 
   /* Row 1: Strong Title (Left) + Edit / Priority & Top-Right Platform Corner Badge (Right) */
@@ -973,15 +986,8 @@
     word-break: break-word;
   }
 
-  .card-title.is-editable {
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .card-title.is-editable:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--line-strong);
+  .game-card.is-draggable .card-title {
+    user-select: none;
   }
 
   .game-card.is-done .card-title {
@@ -1002,7 +1008,7 @@
     position: relative;
     display: inline-flex;
     align-items: stretch;
-    margin-top: -10px;
+    margin-top: -11px;
     margin-right: -11px;
     border-bottom-left-radius: var(--radius-md);
     overflow: hidden;
@@ -1098,69 +1104,224 @@
 
   .priority-badge {
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 10.5px;
+    font-weight: 700;
     letter-spacing: 0.02em;
-    height: 18px;
-    margin-top: 1px;
-    padding: 0 5px;
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--radius-xs);
-    border: 1px solid currentColor;
-    line-height: 1;
-  }
-
-  .priority-badge.p1 { color: var(--p1); }
-  .priority-badge.p2 { color: var(--p2); }
-  .priority-badge.p3 { color: var(--p3); }
-
-  .card-drag-hint {
-    width: 16px;
-    height: 18px;
-    margin-top: 1px;
+    height: 20px;
+    min-width: 25px;
+    margin-top: -8px;
+    padding: 0 5.5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-xs);
-    color: var(--ink-muted);
-    opacity: 0;
-    cursor: grab;
-    transition: opacity 120ms var(--ease), background-color 120ms var(--ease),
-      color 120ms var(--ease);
+    border-radius: 4px;
+    border: 1px solid transparent;
+    line-height: 1;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 1px 4px oklch(0% 0 0 / 0.32);
+    transition: opacity 120ms var(--ease), filter 120ms var(--ease),
+      transform 110ms var(--ease), border-color 120ms var(--ease),
+      background-color 120ms var(--ease);
   }
 
-  .game-card:hover .card-drag-hint {
-    opacity: 0.72;
+  .priority-badge.p1 {
+    background: oklch(58% 0.16 26 / 0.68);
+    border-color: oklch(80% 0.14 28 / 0.72);
+    color: oklch(99% 0.004 260);
+    text-shadow: 0 1px 2px oklch(0% 0 0 / 0.45);
+  }
+
+  .priority-badge.p2 {
+    background: oklch(76% 0.13 74 / 0.72);
+    border-color: oklch(90% 0.10 78 / 0.76);
+    color: oklch(16% 0.025 65);
+  }
+
+  .priority-badge.p3 {
+    background: oklch(56% 0.032 256 / 0.56);
+    border-color: oklch(78% 0.03 256 / 0.64);
+    color: oklch(98% 0.005 260);
+    text-shadow: 0 1px 2px oklch(0% 0 0 / 0.45);
+  }
+
+  .priority-badge.is-unset {
+    min-width: 21px;
+    padding: 0 5px;
+    background: oklch(26% 0.015 260 / 0.46);
+    border: 1px dashed oklch(100% 0 0 / 0.34);
+    color: oklch(94% 0.006 260);
+    font-weight: 600;
+    opacity: 0;
+  }
+
+  .game-card:hover .priority-badge.is-unset,
+  .game-card:has(:focus-visible) .priority-badge.is-unset,
+  .priority-badge.is-unset.is-open,
+  .priority-badge.is-unset:hover,
+  .priority-badge.is-unset:focus-visible {
+    opacity: 1;
+  }
+
+  .priority-badge.is-interactive {
+    cursor: pointer;
+  }
+
+  .priority-badge.is-interactive:hover,
+  .priority-badge.is-interactive.is-open {
+    filter: brightness(1.1);
+    transform: translateY(-0.5px);
+  }
+
+  .priority-badge.is-unset:hover,
+  .priority-badge.is-unset.is-open {
+    background: oklch(34% 0.018 260 / 0.72);
+    border-style: solid;
+    border-color: oklch(100% 0 0 / 0.52);
+    color: #fff;
+  }
+
+  /* In-Place Priority Picker Popover */
+  .priority-popover {
+    position: fixed;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: oklch(23% 0.014 261 / 0.96);
+    backdrop-filter: blur(10px);
+    border: 1px solid oklch(100% 0 0 / 0.22);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px oklch(0% 0 0 / 0.55), 0 2px 6px oklch(0% 0 0 / 0.32);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 110ms var(--ease), transform 110ms var(--ease);
+  }
+
+  @starting-style {
+    .priority-popover.is-below {
+      opacity: 0;
+      transform: translateY(-3px) scale(0.97);
+    }
+
+    .priority-popover.is-above {
+      opacity: 0;
+      transform: translateY(3px) scale(0.97);
+    }
+  }
+
+  .priority-opt {
+    height: 24px;
+    min-width: 30px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 110ms var(--ease), border-color 110ms var(--ease),
+      color 110ms var(--ease), transform 100ms var(--ease);
+  }
+
+  .priority-opt.p1 {
+    background: oklch(52% 0.175 26 / 0.26);
+    border-color: oklch(70% 0.15 28 / 0.45);
+    color: oklch(86% 0.12 28);
+  }
+
+  .priority-opt.p1:hover,
+  .priority-opt.p1.is-selected {
+    background: oklch(52% 0.175 26 / 0.96);
+    border-color: oklch(76% 0.15 28 / 0.85);
+    color: oklch(99% 0.004 260);
+  }
+
+  .priority-opt.p2 {
+    background: oklch(76% 0.135 74 / 0.24);
+    border-color: oklch(78% 0.12 74 / 0.45);
+    color: oklch(88% 0.11 76);
+  }
+
+  .priority-opt.p2:hover,
+  .priority-opt.p2.is-selected {
+    background: oklch(76% 0.135 74 / 0.96);
+    border-color: oklch(88% 0.10 78 / 0.85);
+    color: oklch(15% 0.025 65);
+  }
+
+  .priority-opt.p3 {
+    background: oklch(50% 0.035 256 / 0.28);
+    border-color: oklch(68% 0.035 256 / 0.45);
+    color: oklch(88% 0.014 260);
+  }
+
+  .priority-opt.p3:hover,
+  .priority-opt.p3.is-selected {
+    background: oklch(46% 0.038 256 / 0.96);
+    border-color: oklch(70% 0.038 256 / 0.85);
+    color: oklch(98% 0.005 260);
+  }
+
+  .priority-opt.p-none {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    background: oklch(100% 0 0 / 0.06);
+    border-color: oklch(100% 0 0 / 0.14);
+    color: var(--ink-secondary);
+  }
+
+  .priority-opt.p-none:hover,
+  .priority-opt.p-none.is-selected {
+    background: oklch(100% 0 0 / 0.18);
+    border-color: oklch(100% 0 0 / 0.36);
+    color: var(--ink);
+  }
+
+  .priority-opt.is-selected {
+    box-shadow: 0 0 0 1.5px oklch(99% 0.004 260 / 0.85);
   }
 
   .card-edit-btn {
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
+    width: 22px;
+    height: 20px;
+    margin-top: -8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-xs);
-    color: var(--ink-muted);
+    border-radius: 4px;
+    background: oklch(26% 0.015 260 / 0.52);
+    border: 1px solid oklch(100% 0 0 / 0.28);
+    color: oklch(98% 0.004 260);
+    box-shadow: 0 1px 4px oklch(0% 0 0 / 0.34);
+    backdrop-filter: blur(6px);
     opacity: 0;
     transition: opacity 120ms var(--ease), background-color 120ms var(--ease),
-      color 120ms var(--ease);
+      border-color 120ms var(--ease), color 120ms var(--ease),
+      transform 110ms var(--ease);
   }
 
-  .game-card:hover .card-edit-btn {
-    opacity: 0.85;
+  .card-edit-btn svg {
+    filter: drop-shadow(0 1px 2px oklch(0% 0 0 / 0.55));
   }
 
-  .game-card:focus-within .card-edit-btn,
+  .game-card:hover .card-edit-btn,
+  .game-card:has(:focus-visible) .card-edit-btn,
   .card-edit-btn:hover,
   .card-edit-btn:focus-visible {
     opacity: 1;
   }
 
-  .card-edit-btn:hover {
-    background: var(--bg-active);
-    color: var(--ink);
+  .card-edit-btn:hover,
+  .card-edit-btn:focus-visible {
+    background: oklch(34% 0.018 260 / 0.72);
+    border-color: oklch(100% 0 0 / 0.52);
+    color: #fff;
+    transform: translateY(-0.5px);
   }
 
   .card-note {
@@ -1177,16 +1338,19 @@
   .card-children {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding-top: 5px;
+    gap: 7px;
+    padding-top: 6px;
+    margin-bottom: 10px;
     border-top: 1px dashed var(--line);
   }
 
   .card-child-row {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
+    min-height: 22px;
   }
 
   .card-child-title {
@@ -1204,187 +1368,155 @@
     text-decoration-color: var(--line-strong);
   }
 
-  .mini-level-bar {
-    display: inline-flex;
+  /* Progressive DLC Mini Progress Bar -> Floating Continuous Slider on Card Hover */
+  .mini-slider-wrap {
+    position: relative;
+    flex-shrink: 0;
+    width: 88px;
+    height: 22px;
+    display: flex;
     align-items: center;
-    gap: 2px;
+    justify-content: flex-end;
+  }
+
+  .card-child-row > .mini-progress-rest {
+    width: 88px;
     flex-shrink: 0;
   }
 
-  .mini-step-btn {
-    height: 17px;
-    min-width: 22px;
-    padding: 0 3px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-track);
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    color: var(--ink-muted);
-    transition: background-color 110ms var(--ease), color 110ms var(--ease);
+  .mini-progress-rest {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 150ms var(--ease), transform 170ms var(--ease);
   }
 
-  .mini-step-btn:hover {
-    color: var(--ink);
-    background: var(--bg-active);
+  .mini-progress-rest .progress-rest-track {
+    height: 3.5px;
   }
 
-  .mini-step-btn.is-zero-current {
-    background: var(--zero-active-bg);
-    color: var(--ink);
-    font-weight: 600;
+  .mini-progress-rest .progress-rest-value {
+    font-size: 10.5px;
+    min-width: 24px;
+    text-align: right;
   }
 
-  .mini-step-btn.is-playing-trail {
-    background: var(--playing-trail);
-    color: var(--playing-trail-ink);
+  .mini-slider-dock {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    width: 132px;
+    z-index: 4;
+    opacity: 0;
+    transform: translateY(-35%) scaleY(0.76);
+    transform-origin: right center;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease), transform 180ms var(--ease);
   }
 
-  .mini-step-btn.is-playing-current {
-    background: var(--playing);
-    color: var(--ink-on-accent);
-    font-weight: 700;
+  .game-card:hover .mini-slider-wrap .mini-progress-rest,
+  .game-card:has(:focus-visible) .mini-slider-wrap .mini-progress-rest,
+  .mini-slider-wrap.is-sliding .mini-progress-rest {
+    opacity: 0;
+    transform: translateY(-2px);
   }
 
-  .mini-step-btn.is-done-trail {
-    background: var(--done-trail);
-    color: var(--done-trail-ink);
+  .game-card:hover .mini-slider-dock,
+  .game-card:has(:focus-visible) .mini-slider-dock,
+  .mini-slider-wrap.is-sliding .mini-slider-dock {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+    pointer-events: auto;
   }
 
-  .mini-step-btn.is-done-current {
-    background: var(--done);
-    color: var(--ink-on-accent);
-    font-weight: 700;
+  .mini-slider-inline {
+    width: 132px;
+    flex-shrink: 0;
   }
 
-  /* Row 2: Slim Low-Profile Unified Progress Level Bar */
+  /* Row 2: Near-Full-Bleed Bottom Progress Bar + Floating Current Label -> Continuous Slider on Hover */
   .card-progress-area {
-    padding-top: 1px;
-  }
-
-  .level-control {
+    position: relative;
+    margin-top: auto;
+    height: 22px;
     display: flex;
-    align-items: center;
-    gap: 4px;
+    align-items: flex-end;
   }
 
-  .level-track {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 24px repeat(4, 1fr);
-    gap: 2px;
-  }
-
-  .level-btn {
-    height: 19px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-xs);
-    background: var(--bg-track);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    color: var(--ink-muted);
-    transition: background-color 110ms var(--ease), color 110ms var(--ease);
-  }
-
-  .level-btn:hover {
-    background: var(--bg-active);
-    color: var(--ink);
-  }
-
-  .level-btn.is-zero-current {
-    background: var(--zero-active-bg);
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .level-btn.is-playing-trail {
-    background: var(--playing-trail);
-    color: var(--playing-trail-ink);
-  }
-
-  .level-btn.is-playing-current {
-    background: var(--playing);
-    color: var(--ink-on-accent);
-    font-weight: 700;
-  }
-
-  .level-btn.is-done-trail {
-    background: var(--done-trail);
-    color: var(--done-trail-ink);
-  }
-
-  .level-btn.is-done-current {
-    background: var(--done);
-    color: var(--ink-on-accent);
-    font-weight: 700;
-  }
-
-  .endless-toggle-btn {
-    width: 26px;
-    height: 19px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-track);
-    border-radius: var(--radius-xs);
-    color: var(--ink-muted);
-    transition: background-color 110ms var(--ease), color 110ms var(--ease);
-    flex-shrink: 0;
-  }
-
-  .endless-toggle-btn:hover {
-    color: var(--endless);
-    background: var(--endless-soft);
-  }
-
-  .endless-toggle-btn.is-active {
-    background: var(--endless);
-    color: var(--ink-on-accent);
-  }
-
-  /* Read-Only Visitor Mode Progress Display */
-  .readonly-bar-wrap {
+  .progress-rest {
+    width: calc(100% + 8px);
+    margin: 0 -4px;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 19px;
-  }
-
-  .readonly-segments {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    flex-direction: column;
+    justify-content: flex-end;
     gap: 3px;
+    height: 22px;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 160ms var(--ease), transform 180ms var(--ease);
   }
 
-  .readonly-seg {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--bg-track);
+  .progress-rest-label-row {
+    position: relative;
+    width: 100%;
+    height: 13px;
+    pointer-events: none;
   }
 
-  .readonly-seg.is-playing-trail {
-    background: var(--playing-trail-ink);
+  .progress-rest-label-row .progress-rest-value {
+    position: absolute;
+    bottom: 0;
+    white-space: nowrap;
+    transition: left 180ms var(--ease), color 140ms var(--ease);
   }
 
-  .readonly-seg.is-playing-current {
-    background: var(--playing);
+  .progress-rest-label-row .progress-rest-value.is-start {
+    transform: translateX(0);
   }
 
-  .readonly-seg.is-done-trail {
-    background: var(--done-trail-ink);
+  .progress-rest-label-row .progress-rest-value.is-mid {
+    transform: translateX(-50%);
   }
 
-  .readonly-seg.is-done-current {
-    background: var(--done);
+  .progress-rest-label-row .progress-rest-value.is-end {
+    transform: translateX(-100%);
   }
 
-  .readonly-endless-bar {
+  .progress-rest-track {
+    width: 100%;
+    flex: 0 0 auto;
+    height: 3.5px;
+    border-radius: 999px;
+    background: oklch(100% 0 0 / 0.18);
+    overflow: hidden;
+    box-shadow: 0 1px 3px oklch(0% 0 0 / 0.45);
+  }
+
+  .mini-progress-rest .progress-rest-track {
+    width: auto;
     flex: 1;
-    height: 4px;
-    border-radius: 2px;
+  }
+
+  .progress-rest-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 180ms var(--ease), background-color 160ms var(--ease);
+  }
+
+  .is-playing > .progress-rest-track > .progress-rest-fill {
+    background: var(--playing);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--playing) 55%, transparent);
+  }
+
+  .is-done > .progress-rest-track > .progress-rest-fill {
+    background: var(--done);
+    box-shadow: 0 0 8px color-mix(in oklch, var(--done) 50%, transparent);
+  }
+
+  .is-endless > .progress-rest-track > .progress-rest-fill {
     background: repeating-linear-gradient(
       90deg,
       var(--endless) 0,
@@ -1392,19 +1524,259 @@
       transparent 10px,
       transparent 14px
     );
-    opacity: 0.85;
+    opacity: 0.92;
   }
 
-  .readonly-mini-pct {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--ink-muted);
+  .is-zero > .progress-rest-track > .progress-rest-fill {
+    background: transparent;
+  }
+
+  .progress-rest-value {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    flex-shrink: 0;
+    color: oklch(98% 0.004 260);
+  }
+
+  .progress-rest-value.is-playing {
+    color: #fff;
+    text-shadow: 0 0 8px color-mix(in oklch, var(--playing) 48%, transparent),
+      0 1px 2px oklch(0% 0 0 / 0.9);
+  }
+
+  .progress-rest-value.is-done {
+    color: #fff;
+    text-shadow: 0 0 8px color-mix(in oklch, var(--done) 48%, transparent),
+      0 1px 2px oklch(0% 0 0 / 0.9);
+  }
+
+  .progress-rest-value.is-endless {
+    color: #fff;
+    font-size: 12.5px;
+    text-shadow: 0 0 8px color-mix(in oklch, var(--endless) 52%, transparent),
+      0 1px 2px oklch(0% 0 0 / 0.9);
+  }
+
+  .progress-rest-value.is-zero {
+    color: oklch(94% 0.005 260 / 0.72);
+    font-weight: 500;
+  }
+
+  .progress-slider-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transform: translateY(6px) scaleY(0.68);
+    transform-origin: bottom center;
+    pointer-events: none;
+    transition: opacity 160ms var(--ease), transform 190ms var(--ease);
+  }
+
+  .game-card:hover .card-progress-area.is-interactive .progress-rest,
+  .game-card:has(:focus-visible) .card-progress-area.is-interactive .progress-rest,
+  .card-progress-area.is-sliding .progress-rest {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  .game-card:hover .progress-slider-dock,
+  .game-card:has(:focus-visible) .progress-slider-dock,
+  .card-progress-area.is-sliding .progress-slider-dock {
+    opacity: 1;
+    transform: translateY(-2px) scaleY(1);
+    pointer-events: auto;
+  }
+
+  /* Keep neighboring cards calm (no popping sliders/controls) while dragging a card to reorder */
+  .section.is-drag-active .game-card:hover .progress-slider-dock,
+  .section.is-drag-active .game-card:hover .mini-slider-dock,
+  .section.is-drag-active .game-card:not(.is-dragging):hover .card-drag-bar,
+  .section.is-drag-active .game-card:not(.is-dragging):hover .card-edit-btn,
+  .section.is-drag-active .game-card:not(.is-dragging):hover .priority-badge.is-unset {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .section.is-drag-active .game-card:hover .card-progress-area.is-interactive .progress-rest,
+  .section.is-drag-active .game-card:hover .mini-slider-wrap .mini-progress-rest {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Continuous Interactive Slider Track (Drag + Click, Always-White Calibrated Labels) */
+  .slider-track {
+    position: relative;
+    flex: 1;
+    height: 24px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: color-mix(in oklch, var(--bg) 74%, white 6%);
+    border: 1px solid var(--line-strong);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    transition: border-color 120ms var(--ease), box-shadow 140ms var(--ease);
+  }
+
+  .slider-track.is-compact {
+    height: 21px;
+    border-radius: 4px;
+  }
+
+  .slider-track:hover {
+    border-color: oklch(100% 0 0 / 0.38);
+  }
+
+  .slider-track.is-dragging {
+    cursor: grabbing;
+    border-color: oklch(100% 0 0 / 0.52);
+  }
+
+  .slider-track:focus-visible {
+    outline: 1.5px solid var(--ink-secondary);
+    outline-offset: 2px;
+  }
+
+  .slider-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    pointer-events: none;
+    transition: width 160ms var(--ease), background 140ms var(--ease);
+  }
+
+  .slider-track.is-dragging .slider-fill {
+    transition: background 110ms var(--ease);
+  }
+
+  .slider-track.is-zero .slider-fill {
+    background: oklch(95% 0.006 260 / 0.20);
+  }
+
+  .slider-track.is-playing .slider-fill {
+    background: linear-gradient(
+      90deg,
+      oklch(48% 0.132 58 / 0.66),
+      oklch(55% 0.146 62 / 0.88)
+    );
+  }
+
+  .slider-track.is-done .slider-fill {
+    background: linear-gradient(
+      90deg,
+      oklch(43% 0.108 158 / 0.66),
+      oklch(49% 0.122 158 / 0.88)
+    );
+  }
+
+  .slider-track.is-endless .slider-fill {
+    background: repeating-linear-gradient(
+      90deg,
+      oklch(48% 0.095 256 / 0.56) 0,
+      oklch(48% 0.095 256 / 0.56) 12px,
+      oklch(42% 0.08 256 / 0.24) 12px,
+      oklch(42% 0.08 256 / 0.24) 18px
+    );
+  }
+
+  .slider-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    border-radius: 999px;
+    transform: translateX(-50%);
+    background: oklch(99% 0.004 260 / 0.92);
+    box-shadow: 0 0 6px oklch(0% 0 0 / 0.55);
+    pointer-events: none;
+    z-index: 2;
+    transition: left 160ms var(--ease), width 120ms var(--ease);
+  }
+
+  .slider-track.is-dragging .slider-thumb {
+    width: 4px;
+    background: #fff;
+    box-shadow: 0 0 10px oklch(100% 0 0 / 0.72), 0 0 4px oklch(0% 0 0 / 0.6);
+    transition: width 100ms var(--ease);
+  }
+
+  .slider-stops {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .slider-stop-label {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: oklch(97% 0.004 260 / 0.64);
+    text-shadow: 0 1px 2px oklch(0% 0 0 / 0.78);
+    transition: color 110ms var(--ease), transform 120ms var(--ease),
+      text-shadow 120ms var(--ease);
+  }
+
+  .slider-track.is-compact .slider-stop-label {
+    font-size: 10.5px;
+  }
+
+  .slider-stop-label.is-covered {
+    color: oklch(99% 0.003 260 / 0.86);
+    text-shadow: 0 1px 2px oklch(0% 0 0 / 0.55);
+  }
+
+  .slider-stop-label.is-current,
+  .slider-stop-label.is-covered.is-current {
+    color: #fff;
+    font-weight: 700;
+    text-shadow: 0 0 9px oklch(100% 0 0 / 0.78), 0 1px 2px oklch(0% 0 0 / 0.72);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  .slider-stop-label:last-child.is-current {
+    font-weight: 600;
+  }
+
+  .endless-toggle-btn {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-track);
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    color: var(--ink-secondary);
+    transition: background-color 110ms var(--ease), border-color 110ms var(--ease),
+      color 110ms var(--ease);
     flex-shrink: 0;
   }
 
-  .readonly-mini-pct.is-playing { color: var(--playing); }
-  .readonly-mini-pct.is-done { color: var(--done); }
-  .readonly-mini-pct.is-endless { color: var(--endless); }
+  .endless-toggle-btn:hover {
+    color: #fff;
+    background: var(--endless-soft);
+  }
+
+  .endless-toggle-btn.is-active {
+    background: oklch(50% 0.105 256 / 0.88);
+    border-color: oklch(74% 0.095 256 / 0.82);
+    color: #fff;
+  }
 
   /* Empty State */
   .empty-state {
@@ -2358,20 +2730,36 @@
     color: var(--ink);
   }
 
-  /* Touch devices: keep edit action clearly visible without desktop hover */
+  /* Touch devices: keep edit, unset priority & interactive slider accessible without desktop hover */
   @media (hover: none) {
-    .card-drag-hint {
+    .card-drag-bar {
       display: none;
     }
 
-    .card-edit-btn {
-      opacity: 0.85;
+    .card-edit-btn,
+    .priority-badge.is-unset {
+      opacity: 1;
     }
 
-    .game-card.has-cover .card-edit-btn {
-      background: color-mix(in oklch, var(--bg) 58%, transparent);
-      backdrop-filter: blur(6px);
-      color: var(--ink-secondary);
+    .card-progress-area.is-interactive .progress-rest,
+    .mini-slider-wrap .mini-progress-rest {
+      opacity: 0;
+    }
+
+    .mini-slider-wrap {
+      width: 132px;
+    }
+
+    .progress-slider-dock {
+      opacity: 1;
+      transform: translateY(-2px) scaleY(1);
+      pointer-events: auto;
+    }
+
+    .mini-slider-dock {
+      opacity: 1;
+      transform: translateY(-50%) scaleY(1);
+      pointer-events: auto;
     }
   }
 
@@ -2381,14 +2769,9 @@
       padding: 18px 12px 116px;
     }
 
-    .card-edit-btn {
-      opacity: 0.8;
-    }
-
-    .game-card.has-cover .card-edit-btn {
-      background: color-mix(in oklch, var(--bg) 58%, transparent);
-      backdrop-filter: blur(6px);
-      color: var(--ink-secondary);
+    .card-edit-btn,
+    .priority-badge.is-unset {
+      opacity: 1;
     }
 
     .kbd-hint {

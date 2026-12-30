@@ -424,6 +424,7 @@ export function App() {
           onOpenEdit={openEditDialog}
           onSelectProgress={store.setGameProgress}
           onToggleEndless={store.toggleGameEndless}
+          onSelectPriority={store.setGamePriority}
           onSelectChildProgress={store.setChildProgress}
         />
       </div>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { PLATFORM_BADGE_MAP } from "../constants/platforms";
 import { getCategory, partitionCornerPlatforms } from "../domain/status";
-import type { FiniteProgress, GameItem } from "../types/game";
+import type { FiniteProgress, GameItem, PriorityLevel } from "../types/game";
 import { CardCover } from "./CardCover";
-import { EditIcon, GripIcon, InfinityIcon, PlatformIcon } from "./PlatformIcon";
+import { EditIcon, InfinityIcon, PlatformIcon } from "./PlatformIcon";
+import { PriorityBadge } from "./PriorityBadge";
 import { MiniProgressBar, ProgressBar } from "./ProgressBar";
 
 interface GameCardProps {
@@ -17,6 +18,7 @@ interface GameCardProps {
   onOpenEdit: (gameId: string) => void;
   onSelectProgress: (gameId: string, progress: FiniteProgress) => void;
   onToggleEndless: (gameId: string) => void;
+  onSelectPriority: (gameId: string, priority: PriorityLevel) => void;
   onSelectChildProgress: (
     gameId: string,
     childId: string,
@@ -35,6 +37,7 @@ export function GameCard({
   onOpenEdit,
   onSelectProgress,
   onToggleEndless,
+  onSelectPriority,
   onSelectChildProgress
 }: GameCardProps) {
   const cardRef = useRef<HTMLElement>(null);
@@ -72,12 +75,12 @@ export function GameCard({
       ref={cardRef}
       className={cardClass}
       draggable={canDrag}
-      onPointerDown={(e) => {
+      onPointerDownCapture={(e) => {
         dragBlockedRef.current =
           e.target instanceof Element &&
           Boolean(
             e.target.closest(
-              ".card-progress-area, .mini-level-bar, .card-edit-btn"
+              ".card-progress-area, .mini-slider-wrap, .card-edit-btn, .priority-badge, .priority-popover"
             )
           );
       }}
@@ -88,7 +91,7 @@ export function GameCard({
         dragBlockedRef.current = false;
       }}
       onDragStart={(e) => {
-        if (!canDrag || dragBlockedRef.current) {
+        if (e.defaultPrevented || !canDrag || dragBlockedRef.current) {
           e.preventDefault();
           return;
         }
@@ -106,6 +109,8 @@ export function GameCard({
         />
       )}
 
+      {canDrag && <div className="card-drag-bar" aria-hidden="true" />}
+
       <div className="card-head">
         <div className="card-title-wrap">
           {game.progress === "endless" && (
@@ -114,31 +119,10 @@ export function GameCard({
             </span>
           )}
 
-          {isUnlocked ? (
-            <button
-              type="button"
-              className="card-title is-editable"
-              title="点击编辑详情"
-              onClick={() => onOpenEdit(game.id)}
-            >
-              {game.title}
-            </button>
-          ) : (
-            <span className="card-title">{game.title}</span>
-          )}
+          <span className="card-title">{game.title}</span>
         </div>
 
         <div className="card-head-right">
-          {canDrag && (
-            <span
-              className="card-drag-hint"
-              title="拖拽可在同类别内排序"
-              aria-hidden="true"
-            >
-              <GripIcon />
-            </span>
-          )}
-
           {isUnlocked && (
             <button
               type="button"
@@ -154,10 +138,13 @@ export function GameCard({
             </button>
           )}
 
-          {game.progress === 0 && game.priority !== null && (
-            <span className={`priority-badge p${game.priority}`}>
-              P{game.priority}
-            </span>
+          {game.progress === 0 && (
+            <PriorityBadge
+              gameTitle={game.title}
+              priority={game.priority}
+              isUnlocked={isUnlocked}
+              onSelectPriority={(next) => onSelectPriority(game.id, next)}
+            />
           )}
 
           {game.platforms.length > 0 && (
