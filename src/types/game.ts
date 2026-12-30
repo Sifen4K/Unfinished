@@ -126,6 +126,10 @@ export interface DiffItem {
   childId?: string;
   /** Optional category for order diffs */
   category?: GameCategory;
+  /** Optional raw previous value for structured commit-message formatting */
+  previousValue?: string;
+  /** Optional raw next value for structured commit-message formatting */
+  nextValue?: string;
 }
 
 export type UndoEntry =

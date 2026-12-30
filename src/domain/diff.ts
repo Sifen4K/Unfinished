@@ -1,5 +1,6 @@
 import type {
   DiffItem,
+  DiffKind,
   GameItem,
   ManualColumnsRecord,
   SubItem
@@ -162,7 +163,9 @@ export function computeDiffs(
         kind: "mod-title",
         title: g.title,
         detail,
-        text: `~ ${g.title}：${detail}`
+        text: `~ ${g.title}：${detail}`,
+        previousValue: prev.title,
+        nextValue: g.title
       });
     }
 
@@ -237,7 +240,9 @@ export function computeDiffs(
               kind: "child-rename",
               title: g.title,
               detail,
-              text: `~ ${g.title}：${detail}`
+              text: `~ ${g.title}：${detail}`,
+              previousValue: pc.title,
+              nextValue: c.title
             });
           }
           if (pc.progress !== c.progress) {
@@ -282,7 +287,9 @@ export function computeDiffs(
         kind: "mod-note",
         title: g.title,
         detail,
-        text: `~ ${g.title}：${detail}`
+        text: `~ ${g.title}：${detail}`,
+        previousValue: prev.note,
+        nextValue: g.note
       });
     }
 
@@ -567,26 +574,726 @@ export function revertSingleDiff(
   return revertSingleDiffState(committedGames, currentGames, diff).games;
 }
 
-export function buildCommitMessage(diffs: readonly DiffItem[]): string {
-  const addedIds = new Set<string>();
-  const modifiedIds = new Set<string>();
-  const deletedIds = new Set<string>();
-  let reordered = 0;
+const COMMIT_PREFIX = "chore(games): ";
+const COMMIT_FALLBACK = "chore(games): 更新游戏记录";
+const COMMIT_SOFT_LIMIT = 110;
+const COMMIT_HARD_LIMIT = 135;
 
-  for (const d of diffs) {
-    if (d.type === "add") addedIds.add(d.id);
-    else if (d.type === "mod") modifiedIds.add(d.id);
-    else if (d.type === "del") deletedIds.add(d.id);
-    else if (d.type === "order") reordered += 1;
+const MOD_KIND_PRIORITY: Record<DiffKind, number> = {
+  add: 0,
+  "mod-title": 1,
+  "mod-progress": 2,
+  "mod-priority": 3,
+  "mod-platforms": 4,
+  "child-add": 5,
+  "child-rename": 6,
+  "child-progress": 7,
+  "child-del": 8,
+  "mod-note": 9,
+  "mod-cover": 10,
+  del: 11,
+  order: 12
+};
+
+const MOD_DIMENSION_LABELS: Partial<Record<DiffKind, string>> = {
+  "mod-title": "名称",
+  "mod-progress": "进度",
+  "mod-priority": "优先级",
+  "mod-platforms": "平台",
+  "child-add": "子项",
+  "child-rename": "子项",
+  "child-progress": "子项",
+  "child-del": "子项",
+  "mod-note": "备注",
+  "mod-cover": "封面"
+};
+
+interface ModGroup {
+  id: string;
+  title: string;
+  diffs: DiffItem[];
+}
+
+interface CommitDiffGroups {
+  adds: DiffItem[];
+  mods: ModGroup[];
+  dels: DiffItem[];
+  orders: DiffItem[];
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const PROGRESS_LABEL_PATTERN = (
+  [0, 25, 50, 75, 100, "endless"] as const
+)
+  .map((p) => escapeRegExp(formatProgressLabel(p)))
+  .join("|");
+
+const CHILD_ADD_RE = new RegExp(
+  `^新增子项「([\\s\\S]*)」(\\((?:${PROGRESS_LABEL_PATTERN})\\))?$`
+);
+const CHILD_PROGRESS_RE = new RegExp(
+  `^子项「([\\s\\S]*)」((?:${PROGRESS_LABEL_PATTERN}) → (?:${PROGRESS_LABEL_PATTERN}))$`
+);
+
+function sanitizeInlineText(value: string): string {
+  return value
+    .replace(/[\r\n\t\v\f\u0085\u2028\u2029]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function truncateText(value: string, maxChars: number): string {
+  if (maxChars <= 0) return "";
+  const chars = Array.from(value);
+  if (chars.length <= maxChars) return value;
+  if (maxChars === 1) return "…";
+  const prefix = chars.slice(0, maxChars - 1).join("").trimEnd();
+  return prefix ? `${prefix}…` : "…";
+}
+
+function formatGameTitle(rawTitle: string, maxChars?: number): string {
+  let clean = sanitizeInlineText(rawTitle);
+  if (!clean) return "未命名游戏";
+  if (clean.startsWith("《") && clean.endsWith("》")) {
+    clean = clean.slice(1, -1).trim();
+    if (!clean) return "未命名游戏";
+  }
+  if (maxChars !== undefined) {
+    clean = truncateText(clean, maxChars);
+  }
+  return `《${clean}》`;
+}
+
+function formatTitleList(
+  titles: readonly string[],
+  options: { maxAll: number; collapsedKeep: number; maxTitleChars?: number }
+): string {
+  const count = titles.length;
+  if (count <= options.maxAll) {
+    return titles
+      .map((t) => formatGameTitle(t, options.maxTitleChars))
+      .join("、");
+  }
+  const shown = titles
+    .slice(0, options.collapsedKeep)
+    .map((t) => formatGameTitle(t, options.maxTitleChars))
+    .join("、");
+  return `${shown}等 ${count} 款`;
+}
+
+function extractPreviousTitle(diff: DiffItem): string | null {
+  if (diff.previousValue !== undefined) {
+    const prev = sanitizeInlineText(diff.previousValue);
+    return prev || null;
+  }
+  const prefix = "改名：";
+  const suffix = ` → ${diff.title}`;
+  if (
+    diff.detail.length >= prefix.length + suffix.length &&
+    diff.detail.startsWith(prefix) &&
+    diff.detail.endsWith(suffix)
+  ) {
+    const prev = sanitizeInlineText(
+      diff.detail.slice(prefix.length, diff.detail.length - suffix.length)
+    );
+    return prev || null;
+  }
+  return null;
+}
+
+function formatStandaloneRenameClause(
+  prevTitle: string,
+  nextTitle: string,
+  maxTitleChars?: number
+): string {
+  const formattedPrev = formatGameTitle(prevTitle, maxTitleChars);
+  const formattedNext = formatGameTitle(nextTitle, maxTitleChars);
+  if (formattedPrev !== formattedNext) {
+    return `改名${formattedPrev}→${formattedNext}`;
   }
 
-  const parts: string[] = [];
-  if (addedIds.size > 0) parts.push(`新增 ${addedIds.size}`);
-  if (modifiedIds.size > 0) parts.push(`更新 ${modifiedIds.size}`);
-  if (deletedIds.size > 0) parts.push(`删除 ${deletedIds.size}`);
-  if (reordered > 0) parts.push("调整排序");
+  const cleanPrev = sanitizeInlineText(prevTitle);
+  const cleanNext = sanitizeInlineText(nextTitle);
+  if (
+    cleanPrev &&
+    cleanNext &&
+    cleanPrev !== cleanNext &&
+    formatGameTitle(prevTitle) === formatGameTitle(nextTitle)
+  ) {
+    const shownPrev =
+      maxTitleChars !== undefined
+        ? truncateText(cleanPrev, maxTitleChars)
+        : cleanPrev;
+    const shownNext =
+      maxTitleChars !== undefined
+        ? truncateText(cleanNext, maxTitleChars)
+        : cleanNext;
+    if (shownPrev !== shownNext) {
+      return `改名「${shownPrev}」→「${shownNext}」`;
+    }
+  }
 
-  return parts.length > 0
-    ? `chore(games): ${parts.join("，")}`
-    : "chore(games): 更新游戏记录";
+  return `更新${formattedNext}（更新名称）`;
+}
+
+function formatNoteCommitDetail(diff: DiffItem, shortOnly: boolean): string {
+  if (diff.previousValue !== undefined && diff.nextValue !== undefined) {
+    if (!diff.previousValue && diff.nextValue) {
+      if (shortOnly) return "添加备注";
+      const content = sanitizeInlineText(diff.nextValue);
+      return content ? `添加备注「${truncateText(content, 14)}」` : "添加备注";
+    }
+    if (diff.previousValue && !diff.nextValue) {
+      return "清除备注";
+    }
+    if (shortOnly) return "更新备注";
+    const content = sanitizeInlineText(diff.nextValue);
+    return content ? `更新备注「${truncateText(content, 14)}」` : "更新备注";
+  }
+
+  const clean = sanitizeInlineText(diff.detail);
+  if (clean.startsWith("添加备注「") && clean.endsWith("」")) {
+    if (shortOnly) return "添加备注";
+    const content = clean.slice("添加备注「".length, -1).trim();
+    return content ? `添加备注「${truncateText(content, 14)}」` : "添加备注";
+  }
+  if (clean.startsWith("清除备注")) {
+    return "清除备注";
+  }
+  if (clean.startsWith("备注「") && clean.endsWith("」")) {
+    if (shortOnly) return "更新备注";
+    const arrowIdx = clean.lastIndexOf("」→「");
+    if (arrowIdx !== -1) {
+      const nextContent = clean.slice(arrowIdx + "」→「".length, -1).trim();
+      return nextContent
+        ? `更新备注「${truncateText(nextContent, 14)}」`
+        : "更新备注";
+    }
+  }
+  return shortOnly ? "更新备注" : truncateText(clean, 24);
+}
+
+function formatPlatformsCommitDetail(
+  detail: string,
+  compact: boolean,
+  tight: boolean
+): string {
+  const clean = sanitizeInlineText(detail);
+  const prefix = "平台 → ";
+  if (!compact || !clean.startsWith(prefix)) return clean;
+  const platforms = clean
+    .slice(prefix.length)
+    .split(" / ")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (platforms.length <= 3) return clean;
+  const keep = tight ? 1 : 2;
+  return `平台 → ${platforms.slice(0, keep).join(" / ")} 等 ${platforms.length} 个`;
+}
+
+function isChildModKind(kind: DiffKind): boolean {
+  return (
+    kind === "child-add" ||
+    kind === "child-rename" ||
+    kind === "child-progress" ||
+    kind === "child-del"
+  );
+}
+
+function formatChildCommitDetail(
+  diff: DiffItem,
+  maxChildChars?: number
+): string | null {
+  const clean = sanitizeInlineText(diff.detail);
+  if (maxChildChars === undefined) {
+    return clean;
+  }
+
+  if (diff.kind === "child-add") {
+    const match = CHILD_ADD_RE.exec(clean);
+    if (match) {
+      const title = match[1]?.trim() ?? "";
+      const progressSuffix = match[2] ?? "";
+      const shown = title ? truncateText(title, maxChildChars) : "子项";
+      return `新增子项「${shown}」${progressSuffix}`;
+    }
+    return null;
+  }
+
+  if (diff.kind === "child-del") {
+    if (clean.startsWith("移除子项「") && clean.endsWith("」")) {
+      const title = clean.slice("移除子项「".length, -1).trim();
+      const shown = title ? truncateText(title, maxChildChars) : "子项";
+      return `移除子项「${shown}」`;
+    }
+    return null;
+  }
+
+  if (diff.kind === "child-progress") {
+    const match = CHILD_PROGRESS_RE.exec(clean);
+    if (match) {
+      const title = match[1]?.trim() ?? "";
+      const transition = match[2] ?? "";
+      const shown = title ? truncateText(title, maxChildChars) : "子项";
+      return `子项「${shown}」${transition}`;
+    }
+    return null;
+  }
+
+  if (diff.kind === "child-rename") {
+    let prevTitle: string | null = null;
+    let nextTitle: string | null = null;
+    if (diff.previousValue !== undefined && diff.nextValue !== undefined) {
+      prevTitle = sanitizeInlineText(diff.previousValue);
+      nextTitle = sanitizeInlineText(diff.nextValue);
+    } else if (clean.startsWith("子项改名「") && clean.endsWith("」")) {
+      const body = clean.slice("子项改名「".length, -1);
+      const arrowIdx = body.lastIndexOf("」→「");
+      if (arrowIdx !== -1) {
+        prevTitle = body.slice(0, arrowIdx).trim();
+        nextTitle = body.slice(arrowIdx + "」→「".length).trim();
+      }
+    }
+    if (prevTitle !== null && nextTitle !== null) {
+      const renameMax = Math.max(6, Math.floor(maxChildChars * 0.7));
+      const shownPrev = truncateText(prevTitle, renameMax);
+      const shownNext = truncateText(nextTitle, renameMax);
+      if (shownPrev && shownNext && shownPrev !== shownNext) {
+        return `子项改名「${shownPrev}」→「${shownNext}」`;
+      }
+      return nextTitle
+        ? `重命名子项「${truncateText(nextTitle, maxChildChars)}」`
+        : "重命名子项";
+    }
+    return null;
+  }
+
+  return null;
+}
+
+function summarizeChildDiffs(childDiffs: readonly DiffItem[]): string {
+  const kinds = new Set(childDiffs.map((d) => d.kind));
+  const count = childDiffs.length;
+  if (kinds.size === 1) {
+    const only = childDiffs[0]?.kind;
+    if (only === "child-add") return `新增 ${count} 个子项`;
+    if (only === "child-del") return `移除 ${count} 个子项`;
+    if (only === "child-progress") return `更新 ${count} 个子项进度`;
+    if (only === "child-rename") return `重命名 ${count} 个子项`;
+  }
+  return `更新 ${count} 处子项`;
+}
+
+function formatSingleModDetail(
+  diff: DiffItem,
+  options: {
+    shortNotes: boolean;
+    compactPlatforms: boolean;
+    maxTitleChars?: number;
+    maxChildTitleChars?: number;
+    maxDetailChars?: number;
+  }
+): string {
+  if (diff.kind === "mod-title") {
+    const prevTitle = extractPreviousTitle(diff);
+    if (prevTitle) {
+      const shown =
+        options.maxTitleChars !== undefined
+          ? truncateText(prevTitle, options.maxTitleChars)
+          : prevTitle;
+      return `原名「${shown}」`;
+    }
+    return "更新名称";
+  }
+
+  if (diff.kind === "mod-note") {
+    return formatNoteCommitDetail(diff, options.shortNotes);
+  }
+
+  if (diff.kind === "mod-platforms") {
+    const formatted = formatPlatformsCommitDetail(
+      diff.detail,
+      options.compactPlatforms,
+      options.maxDetailChars !== undefined
+    );
+    return options.maxDetailChars !== undefined
+      ? truncateText(formatted, options.maxDetailChars)
+      : formatted;
+  }
+
+  if (isChildModKind(diff.kind)) {
+    const formatted = formatChildCommitDetail(diff, options.maxChildTitleChars);
+    if (formatted !== null) {
+      return formatted;
+    }
+  }
+
+  const clean = sanitizeInlineText(diff.detail);
+  return options.maxDetailChars !== undefined
+    ? truncateText(clean, options.maxDetailChars)
+    : clean;
+}
+
+function summarizeGameModParts(
+  gameDiffs: readonly DiffItem[],
+  options: {
+    maxParts: number;
+    shortNotes: boolean;
+    compactPlatforms: boolean;
+    maxTitleChars?: number;
+    maxChildTitleChars?: number;
+    maxDetailChars?: number;
+  }
+): string {
+  const sorted = [...gameDiffs].sort(
+    (a, b) => MOD_KIND_PRIORITY[a.kind] - MOD_KIND_PRIORITY[b.kind]
+  );
+
+  const beforeChild: DiffItem[] = [];
+  const childDiffs: DiffItem[] = [];
+  const afterChild: DiffItem[] = [];
+
+  for (const d of sorted) {
+    if (isChildModKind(d.kind)) {
+      childDiffs.push(d);
+    } else if (MOD_KIND_PRIORITY[d.kind] < MOD_KIND_PRIORITY["child-add"]) {
+      beforeChild.push(d);
+    } else {
+      afterChild.push(d);
+    }
+  }
+
+  const collapseChildren =
+    childDiffs.length >= 3 ||
+    (childDiffs.length >= 2 && sorted.length > options.maxParts);
+
+  const parts: string[] = [];
+  for (const d of beforeChild) {
+    const text = formatSingleModDetail(d, options);
+    if (text) parts.push(text);
+  }
+  if (childDiffs.length > 0) {
+    if (collapseChildren) {
+      parts.push(summarizeChildDiffs(childDiffs));
+    } else {
+      for (const d of childDiffs) {
+        const text = formatSingleModDetail(d, options);
+        if (text) parts.push(text);
+      }
+    }
+  }
+  for (const d of afterChild) {
+    const text = formatSingleModDetail(d, options);
+    if (text) parts.push(text);
+  }
+
+  if (parts.length <= options.maxParts) {
+    return parts.join("、");
+  }
+  const shown = parts.slice(0, Math.max(1, options.maxParts - 1));
+  return `${shown.join("、")} 等 ${sorted.length} 项`;
+}
+
+function collectModDimensions(modGroups: readonly ModGroup[]): string {
+  const seen = new Set<string>();
+  const ordered: Array<{ label: string; priority: number }> = [];
+
+  for (const group of modGroups) {
+    for (const d of group.diffs) {
+      const label = MOD_DIMENSION_LABELS[d.kind];
+      if (label && !seen.has(label)) {
+        seen.add(label);
+        ordered.push({ label, priority: MOD_KIND_PRIORITY[d.kind] });
+      }
+    }
+  }
+
+  ordered.sort((a, b) => a.priority - b.priority);
+  const labels = ordered.map((item) => item.label);
+  if (labels.length === 0) return "";
+  if (labels.length <= 3) return labels.join("、");
+  return `${labels.slice(0, 3).join("、")}等`;
+}
+
+function groupDiffsForCommit(diffs: readonly DiffItem[]): CommitDiffGroups {
+  const adds: DiffItem[] = [];
+  const addedIds = new Set<string>();
+  const modMap = new Map<string, ModGroup>();
+  const modKeySeen = new Set<string>();
+  const dels: DiffItem[] = [];
+  const deletedIds = new Set<string>();
+  const orders: DiffItem[] = [];
+  const orderIds = new Set<string>();
+
+  for (const d of diffs) {
+    if (d.type === "add") {
+      if (!addedIds.has(d.id)) {
+        addedIds.add(d.id);
+        adds.push(d);
+      }
+    } else if (d.type === "mod") {
+      if (modKeySeen.has(d.key)) continue;
+      modKeySeen.add(d.key);
+      let group = modMap.get(d.id);
+      if (!group) {
+        group = { id: d.id, title: d.title, diffs: [] };
+        modMap.set(d.id, group);
+      }
+      group.diffs.push(d);
+    } else if (d.type === "del") {
+      if (!deletedIds.has(d.id)) {
+        deletedIds.add(d.id);
+        dels.push(d);
+      }
+    } else if (d.type === "order") {
+      if (!orderIds.has(d.id)) {
+        orderIds.add(d.id);
+        orders.push(d);
+      }
+    }
+  }
+
+  orders.sort((a, b) => {
+    const idxA = a.category ? GAME_CATEGORIES.indexOf(a.category) : -1;
+    const idxB = b.category ? GAME_CATEGORIES.indexOf(b.category) : -1;
+    const rankA = idxA === -1 ? GAME_CATEGORIES.length : idxA;
+    const rankB = idxB === -1 ? GAME_CATEGORIES.length : idxB;
+    return rankA - rankB;
+  });
+
+  return {
+    adds,
+    mods: [...modMap.values()],
+    dels,
+    orders
+  };
+}
+
+function isGenericOrderDetail(detail: string): boolean {
+  const clean = sanitizeInlineText(detail);
+  return !clean || clean === "手动调整列排序";
+}
+
+function formatCommitWithTier(
+  groups: CommitDiffGroups,
+  tier: 0 | 1 | 2
+): string {
+  const { adds, mods, dels, orders } = groups;
+  const groupCount =
+    (adds.length > 0 ? 1 : 0) +
+    (mods.length > 0 ? 1 : 0) +
+    (dels.length > 0 ? 1 : 0) +
+    (orders.length > 0 ? 1 : 0);
+
+  if (groupCount === 0) return COMMIT_FALLBACK;
+
+  const totalItems = adds.length + mods.length + dels.length + orders.length;
+  const maxTitleChars = tier === 2 ? 16 : undefined;
+  const maxChildTitleChars =
+    tier === 2 ? (groupCount >= 2 ? 10 : 12) : undefined;
+  const maxDetailChars = tier === 2 ? (groupCount >= 2 ? 24 : 28) : undefined;
+  const listOptions =
+    tier === 0
+      ? { maxAll: 3, collapsedKeep: 2 }
+      : tier === 1
+        ? { maxAll: groupCount > 1 ? 2 : 3, collapsedKeep: 2 }
+        : {
+            maxAll: groupCount >= 3 ? 1 : 2,
+            collapsedKeep: groupCount >= 3 ? 1 : 2,
+            maxTitleChars
+          };
+
+  const clauses: string[] = [];
+
+  if (adds.length > 0) {
+    const firstAdd = adds[0]!;
+    if (tier === 0 && totalItems === 1) {
+      const detail = sanitizeInlineText(firstAdd.detail);
+      clauses.push(
+        detail
+          ? `新增${formatGameTitle(firstAdd.title)}（${detail}）`
+          : `新增${formatGameTitle(firstAdd.title)}`
+      );
+    } else {
+      clauses.push(
+        `新增${formatTitleList(
+          adds.map((d) => d.title),
+          listOptions
+        )}`
+      );
+    }
+  }
+
+  if (mods.length > 0) {
+    if (mods.length === 1) {
+      const only = mods[0]!;
+      const onlyDiff = only.diffs.length === 1 ? only.diffs[0] : null;
+      const prevTitle =
+        onlyDiff?.kind === "mod-title" ? extractPreviousTitle(onlyDiff) : null;
+      if (prevTitle) {
+        clauses.push(
+          formatStandaloneRenameClause(prevTitle, only.title, maxTitleChars)
+        );
+      } else if (tier === 2 && groupCount >= 3 && only.diffs.length >= 2) {
+        const dims = collectModDimensions([only]);
+        clauses.push(
+          dims
+            ? `更新${formatGameTitle(only.title, maxTitleChars)}（${dims}）`
+            : `更新${formatGameTitle(only.title, maxTitleChars)}`
+        );
+      } else {
+        const detail = summarizeGameModParts(only.diffs, {
+          maxParts: tier === 0 ? 3 : tier === 2 && groupCount >= 2 ? 1 : 2,
+          shortNotes: tier > 0,
+          compactPlatforms: tier > 0,
+          maxTitleChars,
+          maxChildTitleChars,
+          maxDetailChars
+        });
+        clauses.push(
+          detail
+            ? `更新${formatGameTitle(only.title, maxTitleChars)}（${detail}）`
+            : `更新${formatGameTitle(only.title, maxTitleChars)}`
+        );
+      }
+    } else if ((mods.length === 2 || mods.length === 3) && tier === 0) {
+      const items = mods.map((g) => {
+        const detail = summarizeGameModParts(g.diffs, {
+          maxParts: 2,
+          shortNotes: false,
+          compactPlatforms: false
+        });
+        return detail
+          ? `${formatGameTitle(g.title)}（${detail}）`
+          : formatGameTitle(g.title);
+      });
+      clauses.push(`更新${items.join("、")}`);
+    } else {
+      const modListOptions =
+        mods.length >= 4
+          ? tier === 2 && groupCount >= 3
+            ? { maxAll: 1, collapsedKeep: 1, maxTitleChars }
+            : { maxAll: 2, collapsedKeep: 2, maxTitleChars }
+          : listOptions;
+      const list = formatTitleList(
+        mods.map((g) => g.title),
+        modListOptions
+      );
+      const dims = collectModDimensions(mods);
+      clauses.push(dims ? `更新${list}（${dims}）` : `更新${list}`);
+    }
+  }
+
+  if (dels.length > 0) {
+    clauses.push(
+      `删除${formatTitleList(
+        dels.map((d) => d.title),
+        listOptions
+      )}`
+    );
+  }
+
+  if (orders.length > 0) {
+    if (orders.length === 1) {
+      const only = orders[0]!;
+      const catLabel = sanitizeInlineText(only.title) || "列表";
+      if (isGenericOrderDetail(only.detail)) {
+        clauses.push(`调整「${catLabel}」列排序`);
+      } else if (tier === 0) {
+        clauses.push(
+          `调整「${catLabel}」排序（${sanitizeInlineText(only.detail)}）`
+        );
+      } else {
+        clauses.push(`调整「${catLabel}」排序`);
+      }
+    } else if (
+      orders.length === 2 &&
+      tier === 0 &&
+      groupCount === 1 &&
+      orders.some((o) => !isGenericOrderDetail(o.detail))
+    ) {
+      const details = orders.map((o) => {
+        const catLabel = sanitizeInlineText(o.title) || "列表";
+        const detail = isGenericOrderDetail(o.detail)
+          ? "调整列排序"
+          : sanitizeInlineText(o.detail);
+        return `${catLabel}：${detail}`;
+      });
+      clauses.push(`调整排序（${details.join("；")}）`);
+    } else {
+      const cats = orders
+        .map((o) => sanitizeInlineText(o.title) || "列表")
+        .join("、");
+      const allGeneric = orders.every((o) => isGenericOrderDetail(o.detail));
+      clauses.push(`调整「${cats}」${allGeneric ? "列排序" : "排序"}`);
+    }
+  }
+
+  return `${COMMIT_PREFIX}${clauses.join("；")}`;
+}
+
+function formatCommitTier3(groups: CommitDiffGroups): string {
+  const { adds, mods, dels, orders } = groups;
+  const clauses: string[] = [];
+
+  if (adds.length === 1) {
+    clauses.push(`新增${formatGameTitle(adds[0]!.title, 12)}`);
+  } else if (adds.length > 1) {
+    clauses.push(`新增 ${adds.length} 款`);
+  }
+
+  if (mods.length === 1) {
+    const only = mods[0]!;
+    const dims = collectModDimensions(mods);
+    clauses.push(
+      dims
+        ? `更新${formatGameTitle(only.title, 12)}（${dims}）`
+        : `更新${formatGameTitle(only.title, 12)}`
+    );
+  } else if (mods.length > 1) {
+    const dims = collectModDimensions(mods);
+    clauses.push(
+      dims ? `更新 ${mods.length} 款（${dims}）` : `更新 ${mods.length} 款`
+    );
+  }
+
+  if (dels.length === 1) {
+    clauses.push(`删除${formatGameTitle(dels[0]!.title, 12)}`);
+  } else if (dels.length > 1) {
+    clauses.push(`删除 ${dels.length} 款`);
+  }
+
+  if (orders.length === 1) {
+    const catLabel = truncateText(
+      sanitizeInlineText(orders[0]!.title) || "列表",
+      12
+    );
+    clauses.push(`调整「${catLabel}」排序`);
+  } else if (orders.length > 1) {
+    clauses.push(`调整 ${orders.length} 组排序`);
+  }
+
+  if (clauses.length === 0) return COMMIT_FALLBACK;
+  return `${COMMIT_PREFIX}${clauses.join("；")}`;
+}
+
+export function buildCommitMessage(diffs: readonly DiffItem[]): string {
+  const groups = groupDiffsForCommit(diffs);
+  const tier0 = formatCommitWithTier(groups, 0);
+  if (Array.from(tier0).length <= COMMIT_SOFT_LIMIT) {
+    return tier0;
+  }
+  const tier1 = formatCommitWithTier(groups, 1);
+  if (Array.from(tier1).length <= COMMIT_HARD_LIMIT) {
+    return tier1;
+  }
+  const tier2 = formatCommitWithTier(groups, 2);
+  if (Array.from(tier2).length <= COMMIT_HARD_LIMIT) {
+    return tier2;
+  }
+  const tier3 = formatCommitTier3(groups);
+  return truncateText(tier3, COMMIT_HARD_LIMIT);
 }

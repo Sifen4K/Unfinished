@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { buildCommitMessage } from "../domain/diff";
 import type { DiffItem, DiffType } from "../types/game";
 import { ChevronIcon } from "./PlatformIcon";
 
@@ -38,6 +39,10 @@ export function CommitBar({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmPull, setConfirmPull] = useState(false);
   const visible = isUnlocked && diffs.length > 0;
+  const commitMessage = useMemo(
+    () => (visible ? buildCommitMessage(diffs) : ""),
+    [visible, diffs]
+  );
 
   useEffect(() => {
     if (!visible) {
@@ -124,6 +129,7 @@ export function CommitBar({
           <button
             type="button"
             className="btn-primary"
+            title={commitMessage || undefined}
             disabled={committing || pullingRemote}
             onClick={onCommit}
           >

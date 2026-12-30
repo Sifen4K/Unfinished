@@ -536,7 +536,7 @@ describe("domain/diff", () => {
     );
     expect(diffs.find((d) => d.kind === "mod-cover")?.detail).toBe("设置封面");
     expect(buildCommitMessage(diffs)).toBe(
-      "chore(games): 新增 1，更新 1，删除 1"
+      "chore(games): 新增《新游戏D》；更新《游戏A》（进度 25% → 75%、更新 3 处子项、设置封面）；删除《游戏B》"
     );
 
     // Revert single add
@@ -603,7 +603,9 @@ describe("domain/diff", () => {
     expect(diffs.find((d) => d.key === "order:playing")?.detail).toBe(
       "将《第三》移至第 1 列"
     );
-    expect(buildCommitMessage(diffs)).toBe("chore(games): 更新 1，调整排序");
+    expect(buildCommitMessage(diffs)).toBe(
+      "chore(games): 更新《第二》（添加备注「快通了」）；调整「进行中、已补完」排序"
+    );
 
     // Revert playing column layout only: keeps p2 note & done column layout
     const playingOrderDiff = diffs.find((d) => d.key === "order:playing")!;
@@ -765,5 +767,736 @@ describe("domain/diff", () => {
         "p3"
       )
     ).toEqual([["p1"], ["p2"], ["p3", "p4"], []]);
+  });
+
+  it("builds concise single-line commit messages for single-item add/mod/del/order diffs", () => {
+    expect(buildCommitMessage([])).toBe("chore(games): 更新游戏记录");
+
+    // 1. Single add with platforms & initial progress
+    const addDiffs = computeDiffs(
+      [],
+      [
+        makeGame({
+          id: "g1",
+          title: "空の軌跡 the 2nd",
+          platforms: ["PC · Steam", "SteamDeck"],
+          progress: 25
+        })
+      ]
+    );
+    expect(buildCommitMessage(addDiffs)).toBe(
+      "chore(games): 新增《空の軌跡 the 2nd》（PC · Steam / SteamDeck · 25%）"
+    );
+
+    // 2. Single progress update
+    const progressDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "Fate: StayNight", progress: 100 })],
+      [makeGame({ id: "g1", title: "Fate: StayNight", progress: 25 })]
+    );
+    expect(buildCommitMessage(progressDiffs)).toBe(
+      "chore(games): 更新《Fate: StayNight》（进度 已补完 → 25%）"
+    );
+
+    // 3. Standalone game rename (no duplicated new title)
+    const renameDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "空之轨迹", progress: 25 })],
+      [makeGame({ id: "g1", title: "空の軌跡 the 2nd", progress: 25 })]
+    );
+    expect(buildCommitMessage(renameDiffs)).toBe(
+      "chore(games): 改名《空之轨迹》→《空の軌跡 the 2nd》"
+    );
+
+    // 4. Child rename + add/del on single game
+    const childRenameDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "g1",
+          title: "生化奇兵：无限",
+          progress: 100,
+          children: [{ id: "c1", title: "DLC海葬", progress: 0 }]
+        })
+      ],
+      [
+        makeGame({
+          id: "g1",
+          title: "生化奇兵：无限",
+          progress: 100,
+          children: [{ id: "c1", title: "海葬", progress: 0 }]
+        })
+      ]
+    );
+    expect(buildCommitMessage(childRenameDiffs)).toBe(
+      "chore(games): 更新《生化奇兵：无限》（子项改名「DLC海葬」→「海葬」）"
+    );
+
+    const twoChildDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "g1",
+          title: "生化奇兵：无限",
+          progress: 100,
+          children: [{ id: "c1", title: "DLC海葬", progress: 0 }]
+        })
+      ],
+      [
+        makeGame({
+          id: "g1",
+          title: "生化奇兵：无限",
+          progress: 100,
+          children: [{ id: "c2", title: "海葬", progress: 0 }]
+        })
+      ]
+    );
+    expect(buildCommitMessage(twoChildDiffs)).toBe(
+      "chore(games): 更新《生化奇兵：无限》（新增子项「海葬」、移除子项「DLC海葬」）"
+    );
+
+    // 5. Multiline/long note sanitization & clear note
+    const longNoteDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "空洞骑士", progress: 50, note: "" })],
+      [
+        makeGame({
+          id: "g1",
+          title: "空洞骑士",
+          progress: 50,
+          note: "第一行备注\n第二行非常长非常长非常长"
+        })
+      ]
+    );
+    const longNoteMsg = buildCommitMessage(longNoteDiffs);
+    expect(longNoteMsg).not.toContain("\n");
+    expect(longNoteMsg).toBe(
+      "chore(games): 更新《空洞骑士》（添加备注「第一行备注 第二行非常长非…」）"
+    );
+
+    const clearNoteDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "空洞骑士", progress: 50, note: "很长的旧备注内容" })],
+      [makeGame({ id: "g1", title: "空洞骑士", progress: 50, note: "" })]
+    );
+    expect(buildCommitMessage(clearNoteDiffs)).toBe(
+      "chore(games): 更新《空洞骑士》（清除备注）"
+    );
+
+    const updateNoteDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "空洞骑士", progress: 50, note: "旧备注" })],
+      [makeGame({ id: "g1", title: "空洞骑士", progress: 50, note: "差真结局" })]
+    );
+    expect(buildCommitMessage(updateNoteDiffs)).toBe(
+      "chore(games): 更新《空洞骑士》（更新备注「差真结局」）"
+    );
+
+    // Pre-wrapped title should not double-wrap 《《...》》, and arrow inside prev title parses cleanly
+    const arrowRenameDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "《A → B》", progress: 0 })],
+      [makeGame({ id: "g1", title: "《C》", progress: 0 })]
+    );
+    expect(buildCommitMessage(arrowRenameDiffs)).toBe(
+      "chore(games): 改名《A → B》→《C》"
+    );
+
+    // 6. Single delete
+    const delDiffs = computeDiffs(
+      [makeGame({ id: "g1", title: "旧游戏", progress: 0 })],
+      []
+    );
+    expect(buildCommitMessage(delDiffs)).toBe("chore(games): 删除《旧游戏》");
+
+    // 7. Single-category and two-category solo column reorders
+    const orderBase = [
+      makeGame({ id: "p1", title: "第一", progress: 75 }),
+      makeGame({ id: "p2", title: "第二", progress: 50 }),
+      makeGame({ id: "p3", title: "第三", progress: 25 }),
+      makeGame({ id: "d1", title: "完成A", progress: 100 }),
+      makeGame({ id: "d2", title: "完成B", progress: 100 })
+    ];
+    const singleOrderDiffs = computeDiffs(orderBase, orderBase, {
+      committedColumns: {},
+      currentColumns: { playing: [["p3", "p1"], ["p2"], [], []] }
+    });
+    expect(buildCommitMessage(singleOrderDiffs)).toBe(
+      "chore(games): 调整「进行中」排序（将《第三》移至第 1 列）"
+    );
+
+    const twoOrderDiffs = computeDiffs(orderBase, orderBase, {
+      committedColumns: {},
+      currentColumns: {
+        playing: [["p3", "p1"], ["p2"], [], []],
+        done: [["d1", "d2"], [], [], []]
+      }
+    });
+    // Also verify canonical category ordering even when input diffs are reversed
+    expect(buildCommitMessage([...twoOrderDiffs].reverse())).toBe(
+      "chore(games): 调整排序（进行中：将《第三》移至第 1 列；已补完：将《完成B》移至第 1 列）"
+    );
+
+    // Generic multi-card reorder
+    const multiMoveOrderDiffs = computeDiffs(orderBase, orderBase, {
+      committedColumns: {},
+      currentColumns: { playing: [["p2"], ["p3"], ["p1"], []] }
+    });
+    expect(buildCommitMessage(multiMoveOrderDiffs)).toBe(
+      "chore(games): 调整「进行中」列排序"
+    );
+  });
+
+  it("describes multi-item merged commits clearly and compacts large batches gracefully", () => {
+    // 1. Multiple games updated (with interleaved recency-sorted diffs for same game)
+    const committedTwo = [
+      makeGame({ id: "a", title: "博德之门", progress: 25 }),
+      makeGame({ id: "b", title: "Fate: StayNight", progress: 100 })
+    ];
+    const currentTwo = [
+      makeGame({
+        id: "a",
+        title: "博德之门",
+        progress: 50,
+        cover: "https://example.com/bg3.jpg"
+      }),
+      makeGame({ id: "b", title: "Fate: StayNight", progress: 25 })
+    ];
+    const diffsTwo = computeDiffs(committedTwo, currentTwo);
+    // Simulate useGameStore recency order: cover:a, progress:b, progress:a
+    const interleaved = [diffsTwo[1]!, diffsTwo[2]!, diffsTwo[0]!];
+    expect(buildCommitMessage(interleaved)).toBe(
+      "chore(games): 更新《博德之门》（进度 25% → 50%、设置封面）、《Fate: StayNight》（进度 已补完 → 25%）"
+    );
+
+    // 1b. Single game with 5 non-child edits caps cleanly with exact edit count
+    const manyNonChildDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "a",
+          title: "旧名",
+          progress: 25,
+          platforms: ["PC · Steam"],
+          note: "",
+          cover: null
+        })
+      ],
+      [
+        makeGame({
+          id: "a",
+          title: "新名",
+          progress: 75,
+          platforms: ["Switch"],
+          note: "快通了",
+          cover: "https://example.com/cover.jpg"
+        })
+      ]
+    );
+    expect(buildCommitMessage(manyNonChildDiffs)).toBe(
+      "chore(games): 更新《新名》（原名「旧名」、进度 25% → 75% 等 5 项）"
+    );
+
+    // 2. Same game with 3 homogeneous child progress changes
+    const committedChildren = [
+      makeGame({
+        id: "g1",
+        title: "博德之门",
+        progress: 100,
+        children: [
+          { id: "c1", title: "章节1", progress: 0 },
+          { id: "c2", title: "章节2", progress: 0 },
+          { id: "c3", title: "章节3", progress: 0 }
+        ]
+      })
+    ];
+    const currentChildren = [
+      makeGame({
+        id: "g1",
+        title: "博德之门",
+        progress: 100,
+        children: [
+          { id: "c1", title: "章节1", progress: 50 },
+          { id: "c2", title: "章节2", progress: 75 },
+          { id: "c3", title: "章节3", progress: 100 }
+        ]
+      })
+    ];
+    expect(
+      buildCommitMessage(computeDiffs(committedChildren, currentChildren))
+    ).toBe("chore(games): 更新《博德之门》（更新 3 个子项进度）");
+
+    // 3. Single game renamed + other changes + another added game
+    const mixedRename = computeDiffs(
+      [makeGame({ id: "a", title: "旧名", progress: 25 })],
+      [
+        makeGame({ id: "n1", title: "新游", progress: 0 }),
+        makeGame({ id: "a", title: "新名", progress: 75 })
+      ]
+    );
+    expect(buildCommitMessage(mixedRename)).toBe(
+      "chore(games): 新增《新游》；更新《新名》（原名「旧名」、进度 25% → 75%）"
+    );
+
+    // 4. Batch update of 5 games summarizes sample titles, exact count, and touched dimensions
+    const committedBatch = Array.from({ length: 5 }, (_, i) =>
+      makeGame({ id: `g${i}`, title: `游戏${i + 1}`, progress: 0, priority: null })
+    );
+    const currentBatch = committedBatch.map((g, i) => ({
+      ...g,
+      progress: (i < 2 ? 25 : 0) as 0 | 25,
+      priority: (i >= 2 ? 1 : null) as 1 | null
+    }));
+    expect(
+      buildCommitMessage(computeDiffs(committedBatch, currentBatch))
+    ).toBe("chore(games): 更新《游戏1》、《游戏2》等 5 款（进度、优先级）");
+
+    // 4b. Batch update touching 4+ dimensions caps dimensions with "等"
+    const wideCurrentBatch = committedBatch.map((g, i) => ({
+      ...g,
+      title: i === 0 ? "改名1" : g.title,
+      progress: (i === 1 ? 25 : g.progress) as 0 | 25,
+      platforms: i === 2 ? (["Switch"] as const) : g.platforms,
+      note: i === 3 ? "备注" : g.note,
+      cover: i === 4 ? "https://example.com/c.jpg" : g.cover
+    }));
+    expect(
+      buildCommitMessage(
+        computeDiffs(
+          committedBatch,
+          wideCurrentBatch.map((g) => ({ ...g, platforms: [...g.platforms] }))
+        )
+      )
+    ).toBe("chore(games): 更新《改名1》、《游戏2》等 5 款（名称、进度、平台等）");
+
+    // 4c. Merged add + rename + delete
+    const addRenameDel = computeDiffs(
+      [
+        makeGame({ id: "a", title: "旧标题", progress: 25 }),
+        makeGame({ id: "b", title: "淘汰作", progress: 0 })
+      ],
+      [
+        makeGame({ id: "n", title: "新入手", progress: 0 }),
+        makeGame({ id: "a", title: "新标题", progress: 25 })
+      ]
+    );
+    expect(buildCommitMessage(addRenameDel)).toBe(
+      "chore(games): 新增《新入手》；改名《旧标题》→《新标题》；删除《淘汰作》"
+    );
+
+    // 5. Batch adds (2, 3, and 5 games)
+    expect(
+      buildCommitMessage(
+        computeDiffs([], [
+          makeGame({ id: "a", title: "游戏A" }),
+          makeGame({ id: "b", title: "游戏B" }),
+          makeGame({ id: "c", title: "游戏C" })
+        ])
+      )
+    ).toBe("chore(games): 新增《游戏A》、《游戏B》、《游戏C》");
+
+    expect(
+      buildCommitMessage(
+        computeDiffs(
+          [],
+          Array.from({ length: 5 }, (_, i) =>
+            makeGame({ id: `a${i}`, title: `新作${i + 1}` })
+          )
+        )
+      )
+    ).toBe("chore(games): 新增《新作1》、《新作2》等 5 款");
+
+    // 6. Heavy multi-group commit with long titles stays single-line and bounded
+    const longCommitted = [
+      makeGame({ id: "m1", title: "无法成眠的伊达键 - From AI：梦境档案", progress: 25 }),
+      makeGame({ id: "m2", title: "幻想生活i 转圈圈的龙和偷取时间的少女", progress: 50 }),
+      makeGame({ id: "m3", title: "时空之轮 Chrono Trigger", progress: 0, priority: 2 }),
+      makeGame({ id: "d1", title: "待删除的较长游戏标题一", progress: 0 }),
+      makeGame({ id: "d2", title: "待删除的较长游戏标题二", progress: 0 }),
+      makeGame({ id: "d3", title: "待删除的较长游戏标题三", progress: 0 })
+    ];
+    const longCurrent = [
+      makeGame({ id: "n1", title: "新增的较长游戏标题一", progress: 25 }),
+      makeGame({ id: "n2", title: "新增的较长游戏标题二", progress: 0 }),
+      makeGame({ id: "n3", title: "新增的较长游戏标题三", progress: 0 }),
+      makeGame({
+        id: "m1",
+        title: "无法成眠的伊达键 - From AI：梦境档案",
+        progress: 75,
+        cover: "https://example.com/1.jpg"
+      }),
+      makeGame({
+        id: "m2",
+        title: "幻想生活i 转圈圈的龙和偷取时间的少女",
+        progress: 75,
+        note: "快打完主线了"
+      }),
+      makeGame({
+        id: "m3",
+        title: "时空之轮 Chrono Trigger",
+        progress: 0,
+        priority: 1
+      })
+    ];
+    const heavyDiffs = computeDiffs(longCommitted, longCurrent, {
+      committedColumns: {},
+      currentColumns: {
+        playing: [["m2", "m1"], ["n1"], [], []]
+      }
+    });
+    const heavyMsg = buildCommitMessage(heavyDiffs);
+    expect(heavyMsg.startsWith("chore(games): ")).toBe(true);
+    expect(heavyMsg).not.toContain("\n");
+    expect(Array.from(heavyMsg).length).toBeLessThanOrEqual(135);
+    expect(heavyMsg).toContain("新增");
+    expect(heavyMsg).toContain("更新");
+    expect(heavyMsg).toContain("删除");
+    expect(heavyMsg).toContain("调整「进行中」排序");
+  });
+
+  it("handles tricky notes, rename collisions, long child/platform details, and enforces the 135-char hard cap", () => {
+    // 1. Updated note containing "」→「" must not be misparsed
+    const arrowNoteDiffs = computeDiffs(
+      [makeGame({ id: "n1", title: "空洞骑士", progress: 50, note: "旧备注" })],
+      [
+        makeGame({
+          id: "n1",
+          title: "空洞骑士",
+          progress: 50,
+          note: "流程「第一幕」→「第二幕」"
+        })
+      ]
+    );
+    expect(buildCommitMessage(arrowNoteDiffs)).toBe(
+      "chore(games): 更新《空洞骑士》（更新备注「流程「第一幕」→「第二幕」」）"
+    );
+
+    // 2. Standalone rename stripping 《》, normalizing whitespace, or colliding after Tier-2 truncation
+    const stripMarksDiffs = computeDiffs(
+      [makeGame({ id: "r1", title: "《空洞骑士》", progress: 0 })],
+      [makeGame({ id: "r1", title: "空洞骑士", progress: 0 })]
+    );
+    expect(buildCommitMessage(stripMarksDiffs)).toBe(
+      "chore(games): 改名「《空洞骑士》」→「空洞骑士」"
+    );
+
+    const spaceNormalizeDiffs = computeDiffs(
+      [makeGame({ id: "r2", title: "空洞  骑士", progress: 0 })],
+      [makeGame({ id: "r2", title: "空洞 骑士", progress: 0 })]
+    );
+    expect(buildCommitMessage(spaceNormalizeDiffs)).toBe(
+      "chore(games): 更新《空洞 骑士》（更新名称）"
+    );
+
+    const longPrefix =
+      "超级无敌长的游戏系列作品完整标题副标题年度终极典藏豪华纪念特别限定版本黄金复刻重制高清加强完整收录全集编年史导演剪辑终章特别篇";
+    const collidingRenameDiffs = computeDiffs(
+      [makeGame({ id: "r3", title: `${longPrefix} 第一部`, progress: 0 })],
+      [makeGame({ id: "r3", title: `${longPrefix} 第二部`, progress: 0 })]
+    );
+    const collidingRenameMsg = buildCommitMessage(collidingRenameDiffs);
+    expect(collidingRenameMsg).not.toContain("→");
+    expect(collidingRenameMsg).toContain("（更新名称）");
+    expect(Array.from(collidingRenameMsg).length).toBeLessThanOrEqual(135);
+
+    // 3. Multi-platform update compacts platforms in Tier 1 while preserving full game title
+    const manyPlatformsDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "p1",
+          title: "幻想生活i 转圈圈的龙和偷取时间的少女",
+          progress: 25,
+          platforms: ["PC · Steam"]
+        })
+      ],
+      [
+        makeGame({
+          id: "p1",
+          title: "幻想生活i 转圈圈的龙和偷取时间的少女",
+          progress: 75,
+          platforms: [
+            "PC · Steam",
+            "PC · Xbox",
+            "PC · Epic",
+            "PC · UbiSoft",
+            "PC · ThirdParty",
+            "PlayStation",
+            "SteamDeck",
+            "Switch",
+            "new 3DS"
+          ]
+        })
+      ]
+    );
+    const manyPlatformsMsg = buildCommitMessage(manyPlatformsDiffs);
+    expect(manyPlatformsMsg).toBe(
+      "chore(games): 更新《幻想生活i 转圈圈的龙和偷取时间的少女》（进度 25% → 75%、平台 → PC · Steam / PC · Xbox 等 9 个）"
+    );
+
+    // 4. Long child details under Tier 2 keep balanced 「...」 brackets and preserve progress transitions
+    const veryLongChild =
+      "超级无敌非常长的大型资料片扩展内容章节合集终极豪华典藏版本附加剧情包终章最终篇完整版特别收录导演剪辑重制高清纪念全集追加支线任务地图剧情扩展包";
+    const longChildProgDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "c1",
+          title: "很长很长很长的游戏标题本体作品完整版年度终极豪华典藏高清复刻特别限定版",
+          progress: 100,
+          children: [{ id: "dlc1", title: veryLongChild, progress: 0 }]
+        })
+      ],
+      [
+        makeGame({
+          id: "c1",
+          title: "很长很长很长的游戏标题本体作品完整版年度终极豪华典藏高清复刻特别限定版",
+          progress: 100,
+          children: [{ id: "dlc1", title: veryLongChild, progress: 100 }]
+        })
+      ]
+    );
+    const longChildProgMsg = buildCommitMessage(longChildProgDiffs);
+    expect(Array.from(longChildProgMsg).length).toBeLessThanOrEqual(135);
+    expect(longChildProgMsg).toContain("…");
+    expect(longChildProgMsg).toContain("未开 → 已补完");
+    expect(longChildProgMsg.match(/「/g)?.length).toBe(
+      longChildProgMsg.match(/」/g)?.length
+    );
+
+    const longChildRenameDiffs = computeDiffs(
+      [
+        makeGame({
+          id: "c2",
+          title: "很长很长很长的游戏标题本体作品完整版年度终极豪华典藏高清复刻特别限定版",
+          progress: 100,
+          children: [{ id: "dlc1", title: `${veryLongChild}一`, progress: 0 }]
+        })
+      ],
+      [
+        makeGame({
+          id: "c2",
+          title: "很长很长很长的游戏标题本体作品完整版年度终极豪华典藏高清复刻特别限定版",
+          progress: 100,
+          children: [{ id: "dlc1", title: `${veryLongChild}二`, progress: 0 }]
+        })
+      ]
+    );
+    const longChildRenameMsg = buildCommitMessage(longChildRenameDiffs);
+    expect(Array.from(longChildRenameMsg).length).toBeLessThanOrEqual(135);
+    expect(longChildRenameMsg).toContain("重命名子项「");
+    expect(longChildRenameMsg.match(/「/g)?.length).toBe(
+      longChildRenameMsg.match(/」/g)?.length
+    );
+
+    // 5. Unicode line breaks are sanitized and trailing space before ellipsis is trimmed
+    const unicodeBreakDiffs = computeDiffs(
+      [makeGame({ id: "u1", title: "测试", progress: 25, note: "" })],
+      [
+        makeGame({
+          id: "u1",
+          title: "测试",
+          progress: 25,
+          note: "ABCDE FGHIJ K\u2028LMNOPQRSTU"
+        })
+      ]
+    );
+    const unicodeBreakMsg = buildCommitMessage(unicodeBreakDiffs);
+    expect(unicodeBreakMsg).not.toMatch(/[\r\n\u2028\u2029]/);
+    expect(unicodeBreakMsg).not.toContain(" …");
+
+    // 6. Hard cap (<= 135 chars) holds for 4-group commit with single heavy mod AND massive 4-group batch
+    const fourGroupSingleModCommitted: GameItem[] = [
+      makeGame({
+        id: "m1",
+        title: "无法成眠的伊达键 - From AI：梦境档案",
+        progress: 25,
+        platforms: ["PC · Steam"],
+        children: [{ id: "ch1", title: veryLongChild, progress: 0 }]
+      }),
+      makeGame({ id: "p2", title: "进行中游戏二号", progress: 50 }),
+      makeGame({ id: "u1", title: "未开坑游戏一号", progress: 0 }),
+      makeGame({ id: "u2", title: "未开坑游戏二号", progress: 0 }),
+      makeGame({ id: "e1", title: "长期游玩游戏一号", progress: "endless" }),
+      makeGame({ id: "e2", title: "长期游玩游戏二号", progress: "endless" }),
+      makeGame({ id: "o1", title: "已补完游戏一号", progress: 100 }),
+      makeGame({ id: "o2", title: "已补完游戏二号", progress: 100 }),
+      ...Array.from({ length: 10 }, (_, i) =>
+        makeGame({
+          id: `del-${i}`,
+          title: `待删除的超长游戏标题示例项目编号第${i + 1}号`,
+          progress: 0
+        })
+      )
+    ];
+    const fourGroupSingleModCurrent: GameItem[] = [
+      ...Array.from({ length: 10 }, (_, i) =>
+        makeGame({
+          id: `add-${i}`,
+          title: `新增的超长游戏标题示例项目编号第${i + 1}号`,
+          progress: 0
+        })
+      ),
+      makeGame({
+        id: "m1",
+        title: "无法成眠的伊达键 - From AI：梦境档案",
+        progress: 25,
+        platforms: [
+          "PC · Steam",
+          "PC · Xbox",
+          "PC · Epic",
+          "PlayStation",
+          "Switch",
+          "SteamDeck"
+        ],
+        children: [
+          {
+            id: "ch1",
+            title: `${veryLongChild}改版`,
+            progress: 0
+          }
+        ]
+      }),
+      makeGame({ id: "p2", title: "进行中游戏二号", progress: 50 }),
+      makeGame({ id: "u1", title: "未开坑游戏一号", progress: 0 }),
+      makeGame({ id: "u2", title: "未开坑游戏二号", progress: 0 }),
+      makeGame({ id: "e1", title: "长期游玩游戏一号", progress: "endless" }),
+      makeGame({ id: "e2", title: "长期游玩游戏二号", progress: "endless" }),
+      makeGame({ id: "o1", title: "已补完游戏一号", progress: 100 }),
+      makeGame({ id: "o2", title: "已补完游戏二号", progress: 100 })
+    ];
+    const fourGroupSingleModDiffs = computeDiffs(
+      fourGroupSingleModCommitted,
+      fourGroupSingleModCurrent,
+      {
+        committedColumns: {},
+        currentColumns: {
+          playing: [["m1", "p2"], [], [], []],
+          unstarted: [["u2", "u1"], [], [], []],
+          endless: [["e2", "e1"], [], [], []],
+          done: [["o2", "o1"], [], [], []]
+        }
+      }
+    );
+    const fourGroupSingleModMsg = buildCommitMessage(fourGroupSingleModDiffs);
+    expect(fourGroupSingleModMsg.startsWith("chore(games): ")).toBe(true);
+    expect(fourGroupSingleModMsg).not.toContain("\n");
+    expect(Array.from(fourGroupSingleModMsg).length).toBeLessThanOrEqual(135);
+
+    // Massive 4-group batch triggers Tier 3 structured fallback cleanly within 135 chars
+    const massiveDiffs = [
+      ...Array.from({ length: 1200 }, (_, i) => ({
+        key: `add:a${i}`,
+        id: `a${i}`,
+        type: "add" as const,
+        kind: "add" as const,
+        title: `新增的超长游戏名称编号一二三四五六七八九十${i}`,
+        detail: "PC · Steam · 未开",
+        text: `+ 新增`
+      })),
+      ...Array.from({ length: 1200 }, (_, i) => ({
+        key: `mod-progress:m${i}`,
+        id: `m${i}`,
+        type: "mod" as const,
+        kind: "mod-progress" as const,
+        title: `更新的超长游戏名称编号一二三四五六七八九十${i}`,
+        detail: "进度 25% → 75%",
+        text: `~ 更新`
+      })),
+      {
+        key: "mod-title:m0",
+        id: "m0",
+        type: "mod" as const,
+        kind: "mod-title" as const,
+        title: "更新的超长游戏名称编号一二三四五六七八九十0",
+        detail: "改名：旧 → 新",
+        text: "~ 改名"
+      },
+      {
+        key: "mod-platforms:m1",
+        id: "m1",
+        type: "mod" as const,
+        kind: "mod-platforms" as const,
+        title: "更新的超长游戏名称编号一二三四五六七八九十1",
+        detail: "平台 → Switch",
+        text: "~ 平台"
+      },
+      {
+        key: "mod-cover:m2",
+        id: "m2",
+        type: "mod" as const,
+        kind: "mod-cover" as const,
+        title: "更新的超长游戏名称编号一二三四五六七八九十2",
+        detail: "设置封面",
+        text: "~ 封面"
+      },
+      ...Array.from({ length: 1200 }, (_, i) => ({
+        key: `del:d${i}`,
+        id: `d${i}`,
+        type: "del" as const,
+        kind: "del" as const,
+        title: `删除的超长游戏名称编号一二三四五六七八九十${i}`,
+        detail: "从列表中删除",
+        text: `× 删除`
+      })),
+      {
+        key: "order:playing",
+        id: "playing",
+        type: "order" as const,
+        kind: "order" as const,
+        category: "playing" as const,
+        title: "进行中",
+        detail: "手动调整列排序",
+        text: "↕ 排序"
+      },
+      {
+        key: "order:unstarted",
+        id: "unstarted",
+        type: "order" as const,
+        kind: "order" as const,
+        category: "unstarted" as const,
+        title: "未开坑",
+        detail: "手动调整列排序",
+        text: "↕ 排序"
+      },
+      {
+        key: "order:endless",
+        id: "endless",
+        type: "order" as const,
+        kind: "order" as const,
+        category: "endless" as const,
+        title: "长期游玩",
+        detail: "手动调整列排序",
+        text: "↕ 排序"
+      },
+      {
+        key: "order:done",
+        id: "done",
+        type: "order" as const,
+        kind: "order" as const,
+        category: "done" as const,
+        title: "已补完",
+        detail: "手动调整列排序",
+        text: "↕ 排序"
+      }
+    ];
+    // Massive 4-group batch stays within 135 chars at Tier 2
+    const massiveMsg = buildCommitMessage(massiveDiffs);
+    expect(Array.from(massiveMsg).length).toBeLessThanOrEqual(135);
+    expect(massiveMsg).toContain("新增");
+    expect(massiveMsg).toContain("更新");
+    expect(massiveMsg).toContain("删除");
+    expect(massiveMsg).toContain("列排序");
+
+    // Overflowing Tier 2 (e.g. 4 groups with single-mod long child detail + 4 order categories) falls back cleanly to Tier 3
+    const tier3Diffs = [
+      ...massiveDiffs.slice(0, 100),
+      {
+        key: "child-progress:m1:dlc1",
+        id: "m1",
+        childId: "dlc1",
+        type: "mod" as const,
+        kind: "child-progress" as const,
+        title: "无法成眠的伊达键 - From AI：梦境档案",
+        detail: `子项「${veryLongChild}」未开 → 已补完`,
+        text: "~ 子项进度"
+      },
+      ...massiveDiffs.slice(2403, 2503),
+      ...massiveDiffs.slice(-4)
+    ];
+    const tier3Msg = buildCommitMessage(tier3Diffs);
+    expect(tier3Msg).toBe(
+      "chore(games): 新增 100 款；更新《无法成眠的伊达键 -…》（子项）；删除 100 款；调整 4 组排序"
+    );
+    expect(Array.from(tier3Msg).length).toBeLessThanOrEqual(135);
   });
 });
