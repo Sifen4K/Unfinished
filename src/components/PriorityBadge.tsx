@@ -7,6 +7,7 @@ interface PriorityBadgeProps {
   priority: PriorityLevel;
   isUnlocked: boolean;
   onSelectPriority: (priority: PriorityLevel) => void;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const PRIORITY_MENU_OPTIONS: readonly {
@@ -31,12 +32,15 @@ export function PriorityBadge({
   gameTitle,
   priority,
   isUnlocked,
-  onSelectPriority
+  onSelectPriority,
+  onOpenChange
 }: PriorityBadgeProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const openedByKeyboardRef = useRef(false);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PopoverPosition | null>(null);
 
@@ -45,6 +49,16 @@ export function PriorityBadge({
       setOpen(false);
     }
   }, [isUnlocked, open]);
+
+  useEffect(() => {
+    onOpenChangeRef.current?.(open);
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      onOpenChangeRef.current?.(false);
+    };
+  }, []);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -252,29 +266,33 @@ export function PriorityBadge({
             {PRIORITY_MENU_OPTIONS.map((opt, idx) => {
               const selected = priority === opt.value;
               return (
-                <button
-                  key={opt.key}
-                  ref={(el) => {
-                    optionRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={selected}
-                  className={
-                    `priority-opt ${opt.toneClass}` +
-                    (selected ? " is-selected" : "")
-                  }
-                  onClick={(e) => {
-                    const viaKeyboard = e.detail === 0;
-                    onSelectPriority(opt.value);
-                    setOpen(false);
-                    if (viaKeyboard) {
-                      triggerRef.current?.focus();
+                <span key={opt.key} className="priority-opt-slot">
+                  {opt.value === null && (
+                    <span className="priority-opt-divider" aria-hidden="true" />
+                  )}
+                  <button
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    className={
+                      `priority-opt ${opt.toneClass}` +
+                      (selected ? " is-selected" : "")
                     }
-                  }}
-                >
-                  {opt.label}
-                </button>
+                    onClick={(e) => {
+                      const viaKeyboard = e.detail === 0;
+                      onSelectPriority(opt.value);
+                      setOpen(false);
+                      if (viaKeyboard) {
+                        triggerRef.current?.focus();
+                      }
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                </span>
               );
             })}
           </div>,

@@ -437,6 +437,11 @@ export function ProgressBar({
         (isUnlocked ? " is-interactive" : "") +
         (isUnlocked && sliding ? " is-sliding" : "")
       }
+      draggable={false}
+      onDragStart={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
     >
       <div
         className={`progress-rest ${restToneClass}`}

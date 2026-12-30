@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { PLATFORM_BADGE_MAP } from "../constants/platforms";
 import { getCategory, partitionCornerPlatforms } from "../domain/status";
 import type { FiniteProgress, GameItem, PriorityLevel } from "../types/game";
@@ -26,6 +26,9 @@ interface GameCardProps {
   ) => void;
 }
 
+const NON_DRAG_ZONE_SELECTOR =
+  ".card-progress-area, .card-child-row, .card-edit-btn, .priority-badge, .priority-popover, button";
+
 export function GameCard({
   game,
   isUnlocked,
@@ -42,7 +45,14 @@ export function GameCard({
 }: GameCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const dragBlockedRef = useRef(false);
+  const priorityOpenRef = useRef(false);
+  const [priorityOpen, setPriorityOpen] = useState(false);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+
+  const handlePriorityOpenChange = useCallback((nextOpen: boolean) => {
+    priorityOpenRef.current = nextOpen;
+    setPriorityOpen(nextOpen);
+  }, []);
 
   useEffect(() => {
     if (!game.cover) {
@@ -70,19 +80,33 @@ export function GameCard({
     (isDragging ? " is-dragging" : "") +
     (isHighlighted ? " is-highlighted" : "");
 
+  const isCardDragUiHidden = (targetEl: Element | null): boolean => {
+    const cardEl = cardRef.current;
+    const inNonDragZone = Boolean(targetEl?.closest(NON_DRAG_ZONE_SELECTOR));
+    const hasActiveOverlayOrSlider =
+      priorityOpenRef.current ||
+      Boolean(cardEl?.querySelector(".priority-badge.is-open, .is-sliding"));
+    const isTouchNoHover =
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: none)").matches;
+    const isCardHovered = Boolean(cardEl?.matches(":hover"));
+    return (
+      !canDrag ||
+      inNonDragZone ||
+      hasActiveOverlayOrSlider ||
+      isTouchNoHover ||
+      !isCardHovered
+    );
+  };
+
   return (
     <article
       ref={cardRef}
       className={cardClass}
-      draggable={canDrag}
+      draggable={canDrag && !priorityOpen}
       onPointerDownCapture={(e) => {
-        dragBlockedRef.current =
-          e.target instanceof Element &&
-          Boolean(
-            e.target.closest(
-              ".card-progress-area, .mini-slider-wrap, .card-edit-btn, .priority-badge, .priority-popover"
-            )
-          );
+        const targetEl = e.target instanceof Element ? e.target : null;
+        dragBlockedRef.current = isCardDragUiHidden(targetEl);
       }}
       onPointerUp={() => {
         dragBlockedRef.current = false;
@@ -91,7 +115,12 @@ export function GameCard({
         dragBlockedRef.current = false;
       }}
       onDragStart={(e) => {
-        if (e.defaultPrevented || !canDrag || dragBlockedRef.current) {
+        const targetEl = e.target instanceof Element ? e.target : null;
+        if (
+          e.defaultPrevented ||
+          dragBlockedRef.current ||
+          isCardDragUiHidden(targetEl)
+        ) {
           e.preventDefault();
           return;
         }
@@ -144,6 +173,7 @@ export function GameCard({
               priority={game.priority}
               isUnlocked={isUnlocked}
               onSelectPriority={(next) => onSelectPriority(game.id, next)}
+              onOpenChange={handlePriorityOpenChange}
             />
           )}
 
@@ -183,7 +213,15 @@ export function GameCard({
       {game.children.length > 0 && (
         <div className="card-children">
           {game.children.map((child) => (
-            <div key={child.id} className="card-child-row">
+            <div
+              key={child.id}
+              className="card-child-row"
+              draggable={false}
+              onDragStart={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
               <span
                 className={
                   child.progress === 100
