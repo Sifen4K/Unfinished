@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T11:05:10.948Z",
+  "updatedAt": "2026-12-31T04:36:14.094Z",
   "columns": {
     "playing": [
       [
@@ -26,7 +26,6 @@
       ],
       [
         "39d69fa8-f463-4d66-9dda-f70876246bad",
-        "d2243a35-d817-4484-b3f3-cd95221444cb",
         "2d916306-6118-4e02-99ae-41f654f97184",
         "65cc9d2b-74cb-41a3-8f28-40d43e717617"
       ]
@@ -41,8 +40,8 @@
         "PC · Steam",
         "SteamDeck"
       ],
-      "progress": 25,
-      "priority": null,
+      "progress": 0,
+      "priority": 1,
       "note": "",
       "children": []
     },
