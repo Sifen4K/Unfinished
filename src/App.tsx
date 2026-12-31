@@ -364,41 +364,53 @@ export function App() {
   return (
     <>
       <div className="shell">
-        <TopBar
-          totalCount={store.games.length}
-          isCreateOpen={gameDialogMode === "create"}
-          isLocalPreview={store.isLocalPreview}
-          onToggleCreate={() => {
-            if (gameDialogMode === "create") closeGameDialog();
-            else openCreateDialog();
-          }}
-          onOpenAuth={() => setAuthDialogOpen(true)}
-        />
+        <div className="command-deck">
+          <TopBar
+            totalCount={store.games.length}
+            isCreateOpen={gameDialogMode === "create"}
+            isLocalPreview={store.isLocalPreview}
+            onToggleCreate={() => {
+              if (gameDialogMode === "create") closeGameDialog();
+              else openCreateDialog();
+            }}
+            onOpenAuth={() => setAuthDialogOpen(true)}
+          />
 
-        <FilterToolbar
-          scopedGames={scopedGames}
-          statusFilter={statusFilter}
-          subFilter={subFilter}
-          device={device}
-          pcStore={pcStore}
-          search={search}
-          searchInputRef={searchInputRef}
-          onSelectStatus={(next) => {
-            setStatusFilter(next);
-            setSubFilter("all");
-          }}
-          onSelectSubFilter={setSubFilter}
-          onSelectDevice={(next) => {
-            setDevice(next);
-            if (next !== "PC") setPcStore("all");
-          }}
-          onSelectPcStore={setPcStore}
-          onSearchChange={setSearch}
-          onClearSearch={() => {
-            setSearch("");
-            searchInputRef.current?.focus();
-          }}
-        />
+          <FilterToolbar
+            scopedGames={scopedGames}
+            totalCount={store.games.length}
+            visibleCount={visibleGames.length}
+            hasActiveFilters={hasActiveFilters}
+            statusFilter={statusFilter}
+            subFilter={subFilter}
+            device={device}
+            pcStore={pcStore}
+            search={search}
+            searchInputRef={searchInputRef}
+            onSelectStatus={(next) => {
+              setStatusFilter(next);
+              setSubFilter("all");
+            }}
+            onSelectSubFilter={setSubFilter}
+            onSelectDevice={(next) => {
+              setDevice(next);
+              if (next !== "PC") setPcStore("all");
+            }}
+            onSelectPcStore={setPcStore}
+            onSearchChange={setSearch}
+            onClearSearch={() => {
+              setSearch("");
+              searchInputRef.current?.focus();
+            }}
+            onResetFilters={() => {
+              setStatusFilter("all");
+              setSubFilter("all");
+              setDevice("all");
+              setPcStore("all");
+              setSearch("");
+            }}
+          />
+        </div>
 
         <MasonryBoard
           games={visibleGames}

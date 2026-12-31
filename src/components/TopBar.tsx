@@ -1,4 +1,4 @@
-import { LockIcon } from "./PlatformIcon";
+import { BrandMarkIcon, LockIcon, PlusIcon } from "./PlatformIcon";
 
 interface TopBarProps {
   totalCount: number;
@@ -18,8 +18,20 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="brand">
-        <h1 className="brand-title">游戏补不完计划</h1>
-        <span className="brand-count">{totalCount}</span>
+        <div className="brand-emblem" aria-hidden="true">
+          <BrandMarkIcon />
+        </div>
+        <div className="brand-heading">
+          <div className="brand-title-row">
+            <h1 className="brand-title">游戏补不完计划</h1>
+            <span className="brand-count" title={`共 ${totalCount} 款游戏`}>
+              {totalCount}
+            </span>
+          </div>
+          <span className="brand-kicker" aria-hidden="true">
+            UNFINISHED
+          </span>
+        </div>
       </div>
 
       <div className="topbar-actions">
@@ -28,13 +40,18 @@ export function TopBar({
           className={isCreateOpen ? "add-trigger is-open" : "add-trigger"}
           onClick={onToggleCreate}
         >
-          <span>+ 添加</span>
-          <span className="kbd-hint">N</span>
+          <PlusIcon size={13} />
+          <span>添加游戏</span>
+          <kbd className="kbd-hint">N</kbd>
         </button>
 
         <button
           type="button"
-          className="icon-btn is-unlocked"
+          className={
+            isLocalPreview
+              ? "icon-btn is-unlocked is-preview"
+              : "icon-btn is-unlocked"
+          }
           title={
             isLocalPreview
               ? "本地开发预览（点击连接 GitHub 凭证）"

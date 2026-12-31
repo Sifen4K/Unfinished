@@ -533,7 +533,7 @@ export function MasonryBoard({
         <div className="empty-state">
           <span>
             {isUnlocked
-              ? "暂无游戏记录，点击右上角「+ 添加」或按 N 开始记录"
+              ? "暂无游戏记录，点击右上角「添加游戏」或按 N 开始记录"
               : "暂无游戏记录"}
           </span>
           {isUnlocked && (
@@ -580,6 +580,23 @@ export function MasonryBoard({
               collapseEmpty
             );
 
+        const sectionHeaderContent = sec.title ? (
+          <>
+            <span className="section-chip">
+              <span className="section-accent-bar" aria-hidden="true" />
+              {sec.isEndlessHeader && (
+                <span className="endless-mark" aria-hidden="true">
+                  <InfinityIcon size={14} />
+                </span>
+              )}
+              <span className="section-title">{sec.title}</span>
+              <span className="section-count">{sec.items.length}</span>
+            </span>
+
+            <span className="section-rule" aria-hidden="true" />
+          </>
+        ) : null;
+
         return (
           <section
             key={sec.id}
@@ -596,24 +613,33 @@ export function MasonryBoard({
             }
           >
             {sec.title && (
-              <div className="section-header">
-                <button
-                  type="button"
-                  className="section-toggle"
-                  aria-expanded={sec.collapsible ? !collapsed : undefined}
-                  onClick={() => {
-                    if (sec.collapsible) onToggleSection(sec.id);
-                  }}
-                >
-                  {sec.collapsible && <ChevronIcon collapsed={collapsed} />}
-                  {sec.isEndlessHeader && (
-                    <span className="endless-mark">
-                      <InfinityIcon size={13} />
+              <div
+                className={
+                  `section-header is-cat-${sec.category}` +
+                  (collapsed ? " is-collapsed" : "")
+                }
+              >
+                {sec.collapsible ? (
+                  <button
+                    type="button"
+                    className="section-toggle"
+                    aria-expanded={!collapsed}
+                    onClick={() => onToggleSection(sec.id)}
+                  >
+                    {sectionHeaderContent}
+
+                    <span className="section-collapse-pill">
+                      <span className="section-collapse-label">
+                        {collapsed ? "展开" : "收起"}
+                      </span>
+                      <ChevronIcon collapsed={collapsed} />
                     </span>
-                  )}
-                  <span>{sec.title}</span>
-                  <span className="section-count">{sec.items.length}</span>
-                </button>
+                  </button>
+                ) : (
+                  <div className="section-toggle is-static">
+                    {sectionHeaderContent}
+                  </div>
+                )}
               </div>
             )}
 

@@ -10,6 +10,12 @@ import {
   revertSingleDiff,
   revertSingleDiffState
 } from "../src/domain/diff";
+import {
+  SPECTRUM_GAP,
+  SPECTRUM_MIN_W,
+  SPECTRUM_VIEWBOX_W,
+  buildSpectrumLayout
+} from "../src/components/FilterToolbar";
 import { buildDisplayColumns } from "../src/components/MasonryBoard";
 import {
   formatRestingValue,
@@ -503,6 +509,89 @@ describe("domain/status", () => {
     expect(formatRestingValue(75)).toBe("75%");
     expect(formatRestingValue(100)).toBe("完");
     expect(formatRestingValue("endless")).toBe("∞");
+  });
+
+  it("computes exact non-overlapping library spectrum layouts across empty, full, and skewed counts", () => {
+    expect(
+      buildSpectrumLayout({ done: 0, playing: 0, endless: 0, unstarted: 0 })
+    ).toEqual({
+      segments: [],
+      donePct: 0,
+      summary: "暂无游戏记录"
+    });
+
+    // 100% unstarted renders empty active segments over recessed track
+    const allUnstarted = buildSpectrumLayout({
+      done: 0,
+      playing: 0,
+      endless: 0,
+      unstarted: 12
+    });
+    expect(allUnstarted.segments).toEqual([]);
+    expect(allUnstarted.donePct).toBe(0);
+
+    // 100% done spans the full viewBox width cleanly
+    const allDone = buildSpectrumLayout({
+      done: 15,
+      playing: 0,
+      endless: 0,
+      unstarted: 0
+    });
+    expect(allDone.segments).toEqual([
+      { key: "done", x: 0, width: SPECTRUM_VIEWBOX_W }
+    ]);
+    expect(allDone.donePct).toBe(100);
+
+    // Extreme skew with 0 unstarted: tiny buckets keep visible min width and never overflow or zero-out the final bucket
+    const skewedFull = buildSpectrumLayout({
+      done: 998,
+      playing: 1,
+      endless: 1,
+      unstarted: 0
+    });
+    expect(skewedFull.segments).toHaveLength(3);
+    for (const seg of skewedFull.segments) {
+      expect(seg.width).toBeGreaterThanOrEqual(SPECTRUM_MIN_W);
+      expect(seg.x).toBeGreaterThanOrEqual(0);
+      expect(seg.x + seg.width).toBeLessThanOrEqual(SPECTRUM_VIEWBOX_W + 1e-6);
+    }
+    expect(
+      skewedFull.segments[0]!.x + skewedFull.segments[0]!.width + SPECTRUM_GAP
+    ).toBeCloseTo(skewedFull.segments[1]!.x, 6);
+    expect(
+      skewedFull.segments[1]!.x + skewedFull.segments[1]!.width + SPECTRUM_GAP
+    ).toBeCloseTo(skewedFull.segments[2]!.x, 6);
+    expect(
+      skewedFull.segments[2]!.x + skewedFull.segments[2]!.width
+    ).toBeCloseTo(SPECTRUM_VIEWBOX_W, 6);
+    // Incomplete library (99.8%) must not falsely round up to 100%
+    expect(skewedFull.donePct).toBe(99);
+
+    // Extreme skew WITH 1 unstarted: keeps trailing unstarted track visible and never overflows viewBox
+    const skewedWithUnstarted = buildSpectrumLayout({
+      done: 997,
+      playing: 1,
+      endless: 1,
+      unstarted: 1
+    });
+    expect(skewedWithUnstarted.segments).toHaveLength(3);
+    const lastSeg = skewedWithUnstarted.segments[2]!;
+    expect(lastSeg.width).toBeGreaterThanOrEqual(SPECTRUM_MIN_W);
+    expect(SPECTRUM_VIEWBOX_W - (lastSeg.x + lastSeg.width)).toBeGreaterThanOrEqual(
+      SPECTRUM_GAP + SPECTRUM_MIN_W - 1e-6
+    );
+    expect(skewedWithUnstarted.donePct).toBe(99);
+
+    // Defensive sanitization against negative / non-finite counts
+    const sanitized = buildSpectrumLayout({
+      done: -5,
+      playing: Number.NaN,
+      endless: 2,
+      unstarted: 2
+    });
+    expect(sanitized.donePct).toBe(0);
+    expect(sanitized.segments).toHaveLength(1);
+    expect(sanitized.segments[0]!.key).toBe("endless");
   });
 });
 

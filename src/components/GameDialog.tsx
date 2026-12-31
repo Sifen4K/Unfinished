@@ -14,7 +14,14 @@ import type {
   PriorityLevel
 } from "../types/game";
 import { CardCover } from "./CardCover";
-import { InfinityIcon, PlatformIcon } from "./PlatformIcon";
+import {
+  CloseIcon,
+  EditIcon,
+  InfinityIcon,
+  PlatformIcon,
+  PlusIcon,
+  SearchIcon
+} from "./PlatformIcon";
 import { MiniProgressBar } from "./ProgressBar";
 
 interface GameDialogProps {
@@ -270,7 +277,7 @@ export function GameDialog({
   }, []);
 
   if (!mode || !activeGame) {
-    return <dialog ref={dialogRef} className="modal-dialog" />;
+    return <dialog ref={dialogRef} className="modal-dialog game-dialog" />;
   }
 
   const updateCurrentGame = (updater: (prev: GameItem) => GameItem) => {
@@ -547,7 +554,7 @@ export function GameDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="modal-dialog"
+      className="modal-dialog game-dialog"
       aria-labelledby="gameDialogTitle"
       onCancel={(e) => {
         e.preventDefault();
@@ -556,333 +563,399 @@ export function GameDialog({
     >
       <div className="modal-surface">
         <div className="modal-header">
-          <h2 id="gameDialogTitle" className="modal-title">
-            {isCreate ? "添加游戏" : "编辑游戏"}
-          </h2>
+          <div className="modal-title-group">
+            <span
+              className={
+                isCreate
+                  ? "modal-title-badge is-create"
+                  : "modal-title-badge is-edit"
+              }
+              aria-hidden="true"
+            >
+              {isCreate ? <PlusIcon size={13} /> : <EditIcon />}
+            </span>
+            <h2 id="gameDialogTitle" className="modal-title">
+              {isCreate ? "添加游戏" : "编辑游戏"}
+            </h2>
+          </div>
           <button
             type="button"
-            className="icon-btn"
+            className="modal-close-btn"
             aria-label="关闭"
             onClick={onClose}
           >
-            ×
+            <CloseIcon size={13} />
           </button>
         </div>
 
-        <div className="modal-field">
-          <label className="field-label" htmlFor="gameTitleInput">
-            游戏名称
-          </label>
-          <input
-            ref={titleInputRef}
-            id="gameTitleInput"
-            type="text"
-            className="field-input"
-            value={titleInput}
-            placeholder={isCreate ? "输入游戏名称，回车或点添加" : "游戏名称"}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            onBlur={handleTitleBlur}
-            onKeyDown={(e) => {
-              if (isCreate && e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSubmitDraft();
-              }
-            }}
-          />
-        </div>
-
-        <div className="modal-field">
-          <span className="field-label">平台（点选，支持多选）</span>
-          <div className="chip-row">
-            {PLATFORM_PRESETS.map((platform) => {
-              const info = PLATFORM_BADGE_MAP[platform];
-              const selected = activeGame.platforms.includes(platform);
-              return (
-                <button
-                  key={platform}
-                  type="button"
-                  className={
-                    selected ? "toggle-chip is-selected" : "toggle-chip"
-                  }
-                  title={platform}
-                  aria-pressed={selected}
-                  onClick={() => handleTogglePlatform(platform)}
-                >
-                  <PlatformIcon iconKey={info.iconKey} size={12} />
-                  <span>{info.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="modal-field">
-          <span className="field-label">进度等级</span>
-          <div className="chip-row">
-            {FINITE_LEVELS.map((lvl) => {
-              let cls = "toggle-chip";
-              if (activeGame.progress === lvl.value) {
-                if (lvl.value === 100) cls += " is-done-selected";
-                else if (lvl.value > 0) cls += " is-playing-selected";
-                else cls += " is-selected";
-              }
-              return (
-                <button
-                  key={lvl.value}
-                  type="button"
-                  className={cls}
-                  aria-pressed={activeGame.progress === lvl.value}
-                  onClick={() => handleSelectFiniteProgress(lvl.value)}
-                >
-                  {lvl.label}
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              className={
-                activeGame.progress === "endless"
-                  ? "toggle-chip is-endless-selected"
-                  : "toggle-chip"
-              }
-              aria-pressed={activeGame.progress === "endless"}
-              onClick={handleToggleEndless}
-            >
-              <InfinityIcon size={12} />
-              <span>长期</span>
-            </button>
-          </div>
-        </div>
-
-        {activeGame.progress === 0 && (
+        <div className="modal-body">
           <div className="modal-field">
-            <span className="field-label">优先级（未开坑时生效）</span>
-            <div className="chip-row">
-              {PRIORITY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  className={
-                    activeGame.priority === opt.value
-                      ? "toggle-chip is-selected"
-                      : "toggle-chip"
-                  }
-                  aria-pressed={activeGame.priority === opt.value}
-                  onClick={() => handleSelectPriority(opt.value)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="modal-field">
-          <span className="field-label">子项 / DLC（可选）</span>
-          <div className="editor-children-list">
-            {activeGame.children.map((child) => (
-              <div key={child.id} className="editor-child-row">
-                <input
-                  type="text"
-                  className="editor-child-title-input"
-                  value={childTitleInputs[child.id] ?? child.title}
-                  aria-label={`子项名称：${child.title}`}
-                  title="点击可修改子项 / DLC 名称"
-                  placeholder="子项名称"
-                  onChange={(e) =>
-                    handleChildTitleChange(child.id, e.target.value)
-                  }
-                  onBlur={() => handleChildTitleBlur(child.id, child.title)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      e.currentTarget.blur();
-                    } else if (e.key === "Escape") {
-                      e.stopPropagation();
-                      if (e.nativeEvent.isComposing) return;
-                      e.preventDefault();
-                      setChildTitleInputs((prev) => ({
-                        ...prev,
-                        [child.id]: child.title
-                      }));
-                      e.currentTarget.blur();
-                    }
-                  }}
-                />
-                <div className="modal-footer-right">
-                  <MiniProgressBar
-                    title={child.title}
-                    progress={child.progress}
-                    isUnlocked={true}
-                    alwaysExpanded={true}
-                    onChange={(next) => handleChildProgress(child.id, next)}
-                  />
-                  <button
-                    type="button"
-                    className="btn-danger"
-                    onClick={() => handleRemoveChild(child.id)}
-                  >
-                    移除
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            <div className="editor-child-add">
-              <input
-                type="text"
-                className="field-input"
-                value={newChildTitle}
-                placeholder="添加 DLC 或附带模式（如：DLC海葬）"
-                onChange={(e) => setNewChildTitle(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    handleAddChild();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="btn-outline"
-                onClick={handleAddChild}
-              >
-                + 添加子项
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="modal-field">
-          <span className="field-label">
-            卡片封面背景（半透明，抓不到默认纯色）
-          </span>
-
-          <div className="cover-preview-bar">
-            {showPreviewCover && activeGame.cover && (
-              <CardCover
-                src={activeGame.cover}
-                onError={() => setPreviewFailedUrl(activeGame.cover)}
-              />
-            )}
-
-            <span className="cover-preview-label">
-              {showPreviewCover
-                ? titleInput.trim() || "已设置封面背景"
-                : activeGame.cover && previewFailedUrl === activeGame.cover
-                  ? "封面加载失败，将回退为默认纯色背景"
-                  : "当前：默认哑光纯色背景"}
-            </span>
-
-            <div className="modal-footer-right">
-              <button
-                type="button"
-                className="btn-outline"
-                disabled={coverLoading}
-                onClick={() => {
-                  const q = titleInput.trim();
-                  if (!q) {
-                    onShowToast("请先输入游戏名称再匹配封面");
-                    return;
-                  }
-                  void runCoverSearch(q);
-                }}
-              >
-                {coverLoading ? "检索中..." : "匹配封面"}
-              </button>
-
-              {activeGame.cover && (
-                <button
-                  type="button"
-                  className="btn-danger"
-                  onClick={() => setCoverUrl(null)}
-                >
-                  清除
-                </button>
-              )}
-            </div>
-          </div>
-
-          {visibleCandidates.length > 0 ? (
-            <div className="cover-candidates">
-              {visibleCandidates.map((cand) => {
-                const selected = activeGame.cover === cand.url;
-                return (
-                  <button
-                    key={cand.url}
-                    type="button"
-                    className={
-                      selected
-                        ? "cover-cand-btn is-selected"
-                        : "cover-cand-btn"
-                    }
-                    title={`${cand.label}（${cand.source}）`}
-                    aria-pressed={selected}
-                    onClick={() => setCoverUrl(selected ? null : cand.url)}
-                  >
-                    <img
-                      className="cover-cand-img"
-                      src={cand.url}
-                      alt={cand.label}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      onError={() => {
-                        setFailedCandUrls((prev) => {
-                          const next = new Set(prev);
-                          next.add(cand.url);
-                          return next;
-                        });
-                      }}
-                    />
-                    <span className="cover-cand-tag">
-                      {cand.source} · {cand.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : coverError ? (
-            <span className="cover-status-hint">{coverError}</span>
-          ) : (
-            coverCandidates.length > 0 && (
-              <span className="cover-status-hint">
-                候选封面图加载失败，将使用默认纯色背景
-              </span>
-            )
-          )}
-
-          <div className="cover-control-row">
+            <label className="field-label" htmlFor="gameTitleInput">
+              游戏名称
+            </label>
             <input
-              type="url"
-              className="field-input"
-              value={coverUrlInput}
-              placeholder="或手动粘贴封面图链接（https://...）"
-              onChange={(e) => setCoverUrlInput(e.target.value)}
-              onBlur={handleManualCoverCommit}
+              ref={titleInputRef}
+              id="gameTitleInput"
+              type="text"
+              className="field-input field-input-hero"
+              value={titleInput}
+              placeholder={isCreate ? "输入游戏名称，回车或点添加" : "游戏名称"}
+              onChange={(e) => handleTitleChange(e.target.value)}
+              onBlur={handleTitleBlur}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                if (
+                  isCreate &&
+                  e.key === "Enter" &&
+                  !e.nativeEvent.isComposing
+                ) {
                   e.preventDefault();
-                  handleManualCoverCommit();
+                  handleSubmitDraft();
                 }
               }}
             />
           </div>
-        </div>
 
-        <div className="modal-field">
-          <label className="field-label" htmlFor="gameNoteInput">
-            极短备注（可选，不填不占卡片空间）
-          </label>
-          <input
-            id="gameNoteInput"
-            type="text"
-            className="field-input"
-            value={noteInput}
-            placeholder="如：卡在第二章 / 等史低"
-            onChange={(e) => handleNoteChange(e.target.value)}
-          />
+          <div className="modal-field">
+            <div className="field-label-row">
+              <span className="field-label">平台</span>
+              <span className="field-hint">可多选</span>
+            </div>
+            <div className="chip-row">
+              {PLATFORM_PRESETS.map((platform) => {
+                const info = PLATFORM_BADGE_MAP[platform];
+                const selected = activeGame.platforms.includes(platform);
+                return (
+                  <button
+                    key={platform}
+                    type="button"
+                    className={
+                      `toggle-chip is-plat-chip is-${info.iconKey}` +
+                      (selected ? " is-selected" : "")
+                    }
+                    title={platform}
+                    aria-pressed={selected}
+                    onClick={() => handleTogglePlatform(platform)}
+                  >
+                    <PlatformIcon iconKey={info.iconKey} size={12} />
+                    <span>{info.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="modal-field">
+            <span className="field-label">进度</span>
+            <div className="segmented-tray" role="group" aria-label="进度等级">
+              {FINITE_LEVELS.map((lvl) => {
+                let cls = "seg-chip";
+                if (activeGame.progress === lvl.value) {
+                  if (lvl.value === 100) cls += " is-done-selected";
+                  else if (lvl.value > 0) cls += " is-playing-selected";
+                  else cls += " is-selected";
+                }
+                return (
+                  <button
+                    key={lvl.value}
+                    type="button"
+                    className={cls}
+                    aria-pressed={activeGame.progress === lvl.value}
+                    onClick={() => handleSelectFiniteProgress(lvl.value)}
+                  >
+                    {lvl.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                className={
+                  activeGame.progress === "endless"
+                    ? "seg-chip is-endless-selected"
+                    : "seg-chip"
+                }
+                aria-pressed={activeGame.progress === "endless"}
+                onClick={handleToggleEndless}
+              >
+                <InfinityIcon size={12} />
+                <span>长期</span>
+              </button>
+            </div>
+          </div>
+
+          {activeGame.progress === 0 && (
+            <div className="modal-field">
+              <div className="field-label-row">
+                <span className="field-label">优先级</span>
+                <span className="field-hint">未开坑生效</span>
+              </div>
+              <div
+                className="segmented-tray is-compact"
+                role="group"
+                aria-label="优先级"
+              >
+                {PRIORITY_OPTIONS.map((opt) => {
+                  const selected = activeGame.priority === opt.value;
+                  const tone =
+                    opt.value === 1
+                      ? " is-p1"
+                      : opt.value === 2
+                        ? " is-p2"
+                        : opt.value === 3
+                          ? " is-p3"
+                          : "";
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      className={
+                        `seg-chip${tone}` + (selected ? " is-selected" : "")
+                      }
+                      aria-pressed={selected}
+                      onClick={() => handleSelectPriority(opt.value)}
+                    >
+                      {opt.value !== null && (
+                        <span
+                          className={`seg-chip-dot is-p${opt.value}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="modal-field">
+            <div className="field-label-row">
+              <span className="field-label">子项 / DLC</span>
+              <span className="field-hint">
+                {activeGame.children.length > 0
+                  ? `${activeGame.children.length} 项`
+                  : "可选"}
+              </span>
+            </div>
+            <div className="editor-children-list">
+              {activeGame.children.map((child) => (
+                <div key={child.id} className="editor-child-row">
+                  <input
+                    type="text"
+                    className="editor-child-title-input"
+                    value={childTitleInputs[child.id] ?? child.title}
+                    aria-label={`子项名称：${child.title}`}
+                    title="点击可修改子项 / DLC 名称"
+                    placeholder="子项名称"
+                    onChange={(e) =>
+                      handleChildTitleChange(child.id, e.target.value)
+                    }
+                    onBlur={() => handleChildTitleBlur(child.id, child.title)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      } else if (e.key === "Escape") {
+                        e.stopPropagation();
+                        if (e.nativeEvent.isComposing) return;
+                        e.preventDefault();
+                        setChildTitleInputs((prev) => ({
+                          ...prev,
+                          [child.id]: child.title
+                        }));
+                        e.currentTarget.blur();
+                      }
+                    }}
+                  />
+                  <div className="modal-footer-right">
+                    <MiniProgressBar
+                      title={child.title}
+                      progress={child.progress}
+                      isUnlocked={true}
+                      alwaysExpanded={true}
+                      onChange={(next) => handleChildProgress(child.id, next)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => handleRemoveChild(child.id)}
+                    >
+                      移除
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              <div className="editor-child-add">
+                <input
+                  type="text"
+                  className="field-input"
+                  value={newChildTitle}
+                  aria-label="新增子项或 DLC 名称"
+                  placeholder="添加 DLC 或附带模式（如：DLC海葬）"
+                  onChange={(e) => setNewChildTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      handleAddChild();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn-outline"
+                  disabled={!newChildTitle.trim()}
+                  onClick={handleAddChild}
+                >
+                  <PlusIcon size={11} />
+                  <span>添加</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-field">
+            <div className="field-label-row">
+              <span className="field-label">封面背景</span>
+              <span className="field-hint">半透明贴合卡片</span>
+            </div>
+
+            <div
+              className={
+                showPreviewCover
+                  ? "cover-preview-bar has-cover"
+                  : "cover-preview-bar"
+              }
+            >
+              {showPreviewCover && activeGame.cover && (
+                <CardCover
+                  src={activeGame.cover}
+                  onError={() => setPreviewFailedUrl(activeGame.cover)}
+                />
+              )}
+
+              <span className="cover-preview-label">
+                {showPreviewCover
+                  ? titleInput.trim() || "已设置封面背景"
+                  : activeGame.cover && previewFailedUrl === activeGame.cover
+                    ? "封面加载失败，已回退默认背景"
+                    : "默认哑光纯色背景"}
+              </span>
+
+              <div className="modal-footer-right">
+                <button
+                  type="button"
+                  className="btn-outline cover-action-btn"
+                  disabled={coverLoading}
+                  onClick={() => {
+                    const q = titleInput.trim();
+                    if (!q) {
+                      onShowToast("请先输入游戏名称再匹配封面");
+                      return;
+                    }
+                    void runCoverSearch(q);
+                  }}
+                >
+                  <SearchIcon size={11} />
+                  <span>{coverLoading ? "检索中..." : "匹配封面"}</span>
+                </button>
+
+                {activeGame.cover && (
+                  <button
+                    type="button"
+                    className="btn-danger cover-clear-btn"
+                    onClick={() => setCoverUrl(null)}
+                  >
+                    清除
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {visibleCandidates.length > 0 ? (
+              <div className="cover-candidates">
+                {visibleCandidates.map((cand) => {
+                  const selected = activeGame.cover === cand.url;
+                  return (
+                    <button
+                      key={cand.url}
+                      type="button"
+                      className={
+                        selected
+                          ? "cover-cand-btn is-selected"
+                          : "cover-cand-btn"
+                      }
+                      title={`${cand.label}（${cand.source}）`}
+                      aria-pressed={selected}
+                      onClick={() => setCoverUrl(selected ? null : cand.url)}
+                    >
+                      <img
+                        className="cover-cand-img"
+                        src={cand.url}
+                        alt={cand.label}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => {
+                          setFailedCandUrls((prev) => {
+                            const next = new Set(prev);
+                            next.add(cand.url);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span className="cover-cand-tag">
+                        {cand.source} · {cand.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : coverError ? (
+              <span className="cover-status-hint">{coverError}</span>
+            ) : (
+              coverCandidates.length > 0 && (
+                <span className="cover-status-hint">
+                  候选封面图加载失败，将使用默认纯色背景
+                </span>
+              )
+            )}
+
+            <div className="cover-control-row">
+              <input
+                type="url"
+                className="field-input field-input-mono"
+                value={coverUrlInput}
+                aria-label="封面图链接"
+                placeholder="或手动粘贴封面图链接（https://...）"
+                onChange={(e) => setCoverUrlInput(e.target.value)}
+                onBlur={handleManualCoverCommit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleManualCoverCommit();
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="modal-field">
+            <div className="field-label-row">
+              <label className="field-label" htmlFor="gameNoteInput">
+                备注
+              </label>
+              <span className="field-hint">可选 · 留空不占卡片高度</span>
+            </div>
+            <input
+              id="gameNoteInput"
+              type="text"
+              className="field-input"
+              value={noteInput}
+              placeholder="如：卡在第二章 / 等史低"
+              onChange={(e) => handleNoteChange(e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="modal-footer">
@@ -893,11 +966,12 @@ export function GameDialog({
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn-accent"
                 disabled={!titleInput.trim()}
                 onClick={handleSubmitDraft}
               >
-                添加游戏
+                <PlusIcon size={12} />
+                <span>添加游戏</span>
               </button>
             </>
           ) : (
@@ -911,7 +985,7 @@ export function GameDialog({
               >
                 {confirmDelete ? "再次点击确认删除" : "删除游戏"}
               </button>
-              <button type="button" className="btn-primary" onClick={onClose}>
+              <button type="button" className="btn-accent" onClick={onClose}>
                 完成
               </button>
             </>

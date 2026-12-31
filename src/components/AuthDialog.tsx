@@ -6,6 +6,7 @@ import {
 } from "../constants/platforms";
 import { GitHubApiError } from "../services/github";
 import type { RepoConfig, TokenStorageScope } from "../types/game";
+import { CloseIcon } from "./PlatformIcon";
 
 interface AuthDialogProps {
   open: boolean;
@@ -166,12 +167,12 @@ export function AuthDialog({
           </h2>
           <button
             type="button"
-            className="icon-btn"
+            className="modal-close-btn"
             aria-label="关闭"
             disabled={submitting}
             onClick={onClose}
           >
-            ×
+            <CloseIcon size={13} />
           </button>
         </div>
 

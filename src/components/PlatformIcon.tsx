@@ -300,3 +300,112 @@ export function LockIcon({ unlocked }: { unlocked: boolean }) {
     </svg>
   );
 }
+
+export function BrandMarkIcon() {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 20 20"
+      className="brand-mark-svg"
+      aria-hidden="true"
+    >
+      <rect
+        x="2"
+        y="12"
+        width="3.8"
+        height="6"
+        rx="1.3"
+        className="brand-bar is-muted"
+      />
+      <rect
+        x="8.1"
+        y="7.5"
+        width="3.8"
+        height="10.5"
+        rx="1.3"
+        className="brand-bar is-playing"
+      />
+      <rect
+        x="14.2"
+        y="2.5"
+        width="3.8"
+        height="15.5"
+        rx="1.3"
+        className="brand-bar is-done"
+      />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M7 2.4v9.2M2.4 7h9.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function SearchIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <circle
+        cx="7.1"
+        cy="7.1"
+        r="4.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+      />
+      <path
+        d="M10.7 10.7L13.8 13.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function ResetIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M3.2 7.8A4.9 4.9 0 1 1 4.6 11.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.1 4.5v3.4h3.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function CloseIcon({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true">
+      <path
+        d="M3.2 3.2L10.8 10.8M10.8 3.2L3.2 10.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
