@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T04:36:14.094Z",
+  "updatedAt": "2026-12-31T07:34:04.544Z",
   "columns": {
     "playing": [
       [
@@ -27,7 +27,8 @@
       [
         "39d69fa8-f463-4d66-9dda-f70876246bad",
         "2d916306-6118-4e02-99ae-41f654f97184",
-        "65cc9d2b-74cb-41a3-8f28-40d43e717617"
+        "65cc9d2b-74cb-41a3-8f28-40d43e717617",
+        "59e3969e-ca33-488f-a136-da24378684dd"
       ]
     ]
   },
@@ -406,7 +407,7 @@
       "platforms": [
         "Switch"
       ],
-      "progress": 0,
+      "progress": 25,
       "priority": null,
       "note": "",
       "children": []
